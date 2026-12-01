@@ -1,0 +1,22 @@
+
+name: Unzip
+on: [push]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ -f "Fasli-v9.zip" ]; then
+            unzip -o Fasli-v9.zip
+            shopt -s dotglob
+            mv Fasli/* .
+            rm -rf Fasli Fasli-v9.zip .github
+            git config user.name "bot"
+            git config user.email "bot@://github.com"
+            git add -A
+            git commit -m "Extract project"
+            git push
+          fi
