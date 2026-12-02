@@ -15,29 +15,78 @@ const worker = {
       ).run();
     } catch (e) {}
 
-    // رابط التحكم السريع
-    if (url.pathname === "/admin-control") {
-      const secret = url.searchParams.get("key");
-      const action = url.searchParams.get("status");
+    // صفحة لوحة التحكم الخاصة بكلمة سر
+    if (url.pathname === "/admin") {
+      let alertMsg = "";
 
-      if (secret !== ADMIN_SECRET) {
-        return new Response("غير مصرح بالدخول", { status: 403 });
+      if (request.method === "POST") {
+        const formData = await request.formData();
+        const password = formData.get("password");
+        const action = formData.get("action");
+
+        if (password !== ADMIN_SECRET) {
+          alertMsg = `<div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;">❌ كلمة السر غير صحيحة</div>`;
+        } else if (action === "on" || action === "off") {
+          await env.DB.prepare(
+            "INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+          ).bind(action).run();
+
+          alertMsg = action === "off"
+            ? `<div style="background:#fef3c7;color:#d97706;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;">⛔ تم إيقاف المنصة بنجاح</div>`
+            : `<div style="background:#dcfce7;color:#16a34a;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;">✅ تم تفعيل المنصة بنجاح</div>`;
+        }
       }
 
-      if (action === "on" || action === "off") {
-        await env.DB.prepare(
-          "INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-        ).bind(action).run();
+      // قراءة الحالة الحالية لعرضها في اللوحة
+      let currentStatus = "مفعّلة (تعمل)";
+      let statusColor = "#16a34a";
+      try {
+        const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
+        if (row?.value === "off") {
+          currentStatus = "متوقفة حالياً";
+          statusColor = "#dc2626";
+        }
+      } catch (e) {}
 
-        const msg = action === "off" ? "⛔ تم إيقاف المنصة بنجاح" : "✅ تم تفعيل المنصة بنجاح";
-        return new Response(
-          `<html lang="ar" dir="rtl"><body style="font-family:sans-serif;text-align:center;padding-top:100px;font-size:24px;"><h1>${msg}</h1></body></html>`,
-          { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
-        );
-      }
+      return new Response(
+        `<!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>لوحة تحكم فصلي</title>
+          <style>
+            body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #f1f5f9; color: #1e293b; padding: 20px; }
+            .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); max-width: 380px; width: 100%; text-align: center; }
+            h2 { margin: 0 0 10px; font-size: 22px; }
+            .status { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 20px; color: ${statusColor}; }
+            input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 16px; text-align: center; margin-bottom: 16px; box-sizing: border-box; }
+            .btns { display: flex; gap: 10px; }
+            button { flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; color: white; cursor: pointer; }
+            .btn-on { background: #16a34a; }
+            .btn-off { background: #dc2626; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h2>لوحة تحكم الإدارة</h2>
+            <div class="status">الحالة الحالية: ${currentStatus}</div>
+            ${alertMsg}
+            <form method="POST">
+              <input type="password" name="password" placeholder="أدخل كلمة السر" required>
+              <div class="btns">
+                <button type="submit" name="action" value="on" class="btn-on">✅ تشغيل</button>
+                <button type="submit" name="action" value="off" class="btn-off">⛔ إيقاف</button>
+              </div>
+            </form>
+          </div>
+        </body>
+        </html>`,
+        { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
+      );
     }
 
-    // التحقق من حالة المنصة
+    // التحقق من حالة المنصة للمستخدمين
     let isRunning = true;
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
