@@ -1,47 +1,72 @@
-
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
+const ADMIN_SECRET = "12345";
+
 const worker = {
-  fetch(request: Request, env: Cloudflare.Env & { SITE_STATUS?: string }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
-    if (env.SITE_STATUS === "off") {
-      return new Response(
-        `<!DOCTYPE html>
-        <html lang="ar" dir="rtl">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>فصلي - تم الإيقاف</title>
-          <style>
-            body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f8fafc; color: #1e293b; text-align: center; padding: 20px; }
-            .box { background: white; padding: 40px 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); max-width: 400px; width: 100%; border: 1px solid #e2e8f0; }
-            .icon { font-size: 56px; margin-bottom: 16px; }
-            h1 { margin: 0 0 10px; font-size: 24px; color: #dc2626; }
-            p { margin: 0; color: #64748b; font-size: 16px; line-height: 1.6; }
-          </style>
-        </head>
-        <body>
-          <div class="box">
-            <div class="icon">⛔</div>
-            <h1>تم إيقاف المنصة</h1>
-            <p>عذراً، تطبيق فصلي متوقف حالياً من قبل الإدارة.</p>
-          </div>
-        </body>
-        </html>`,
-        {
-          status: 503,
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-store, no-cache, must-revalidate",
-          },
-        }
-      );
+  async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/admin-control") {
+      const secret = url.searchParams.get("key");
+      const action = url.searchParams.get("status");
+
+      if (secret !== ADMIN_SECRET) {
+        return new Response("غير مصرح بالدخول", { status: 403 });
+      }
+
+      if (action === "on" || action === "off") {
+        await env.DB.prepare(
+          "INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+        ).bind(action).run();
+
+        const msg = action === "off" ? "⛔ تم إيقاف المنصة بنجاح" : "✅ تم تشغيل المنصة بنجاح";
+        return new Response(
+          `<html lang="ar" dir="rtl"><body style="font-family:sans-serif;text-align:center;padding-top:100px;font-size:24px;"><h1>${msg}</h1></body></html>`,
+          { headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
     }
 
+    try {
+      const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
+      if (row?.value === "off") {
+        return new Response(
+          `<!DOCTYPE html>
+          <html lang="ar" dir="rtl">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>فصلي - تم الإيقاف</title>
+            <style>
+              body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f8fafc; color: #1e293b; text-align: center; padding: 20px; }
+              .box { background: white; padding: 40px 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); max-width: 400px; width: 100%; border: 1px solid #e2e8f0; }
+              .icon { font-size: 56px; margin-bottom: 16px; }
+              h1 { margin: 0 0 10px; font-size: 24px; color: #dc2626; }
+              p { margin: 0; color: #64748b; font-size: 16px; line-height: 1.6; }
+            </style>
+          </head>
+          <body>
+            <div class="box">
+              <div class="icon">⛔</div>
+              <h1>تم إيقاف المنصة</h1>
+              <p>عذراً، تطبيق فصلي متوقف حالياً من قبل الإدارة.</p>
+            </div>
+          </body>
+          </html>`,
+          {
+            status: 503,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "no-store, no-cache, must-revalidate",
+            },
+          }
+        );
+      }
+    } catch (e) {}
+
     let binding = ctx.props?.CONNECTORS;
-    // Local preview emulates the same request-scoped capability. This branch and
-    // the auxiliary service binding are absent from production builds.
     if (import.meta.env.DEV && !binding && env.CONNECTORS) {
       const preview = env.CONNECTORS;
       const expiresAt = Date.now() + 60_000;
