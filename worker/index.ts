@@ -97,7 +97,7 @@ const worker = {
 
     const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
 
-    // عرض واجهة "تم تفعيل المنصة" للمستخدم عند فتح التطبيق
+    // عرض واجهة "تم تفعيل المنصة" لمدة 6 ثوانٍ
     const contentType = response.headers.get("content-type") || "";
     if (isRunning && contentType.includes("text/html") && url.pathname === "/") {
       const activeScreenHtml = `
@@ -105,14 +105,15 @@ const worker = {
           <div style="background:white;padding:40px 30px;border-radius:20px;box-shadow:0 10px 25px rgba(0,0,0,0.08);max-width:400px;width:100%;border:1px solid #e2e8f0;text-align:center;">
             <div style="font-size:56px;margin-bottom:16px;">✅</div>
             <h1 style="margin:0 0 10px;font-size:24px;color:#16a34a;">تم تفعيل المنصة</h1>
-            <p style="margin:0;color:#64748b;font-size:16px;line-height:1.6;">أهلاً بك في تطبيق فصلي، جاري الدخول...</p>
+            <p style="margin:0 0 20px;color:#64748b;font-size:16px;line-height:1.6;">أهلاً بك في تطبيق فصلي، جاري الدخول...</p>
+            <button onclick="document.getElementById('active-overlay').remove()" style="background:#16a34a;color:white;border:none;padding:10px 24px;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;">دخول الآن</button>
           </div>
         </div>
         <script>
           setTimeout(() => {
             const el = document.getElementById('active-overlay');
             if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 500); }
-          }, 2500);
+          }, 6000);
         </script>
       `;
       const originalHtml = await response.text();
