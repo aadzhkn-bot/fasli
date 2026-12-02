@@ -1,8 +1,8 @@
-import handler from "vinext/server/fetch-handler";
+59import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
-const ADMIN_SECRET = "12345";
+const ADMIN_SECRET = "54321";
 
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
