@@ -2,7 +2,7 @@
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
-const ADMIN_SECRET = "54321";
+const ADMIN_SECRET = "112233";
 
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
