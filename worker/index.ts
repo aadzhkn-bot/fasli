@@ -29,7 +29,7 @@ const worker = {
           "INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
         ).bind(action).run();
 
-        const msg = action === "off" ? "⛔ تم إيقاف المنصة بنجاح" : "✅ تم تشغيل المنصة بنجاح";
+        const msg = action === "off" ? "⛔ تم إيقاف المنصة بنجاح" : "✅ تم تفعيل المنصة بنجاح";
         return new Response(
           `<html lang="ar" dir="rtl"><body style="font-family:sans-serif;text-align:center;padding-top:100px;font-size:24px;"><h1>${msg}</h1></body></html>`,
           { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
@@ -38,9 +38,11 @@ const worker = {
     }
 
     // التحقق من حالة المنصة
+    let isRunning = true;
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
       if (row?.value === "off") {
+        isRunning = false;
         return new Response(
           `<!DOCTYPE html>
           <html lang="ar" dir="rtl">
@@ -92,7 +94,37 @@ const worker = {
         },
       };
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+
+    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+
+    // عرض واجهة "تم تفعيل المنصة" للمستخدم عند فتح التطبيق
+    const contentType = response.headers.get("content-type") || "";
+    if (isRunning && contentType.includes("text/html") && url.pathname === "/") {
+      const activeScreenHtml = `
+        <div id="active-overlay" dir="rtl" style="position:fixed;inset:0;background:#f8fafc;display:flex;justify-content:center;align-items:center;z-index:999999;padding:20px;font-family:system-ui,sans-serif;transition:opacity 0.5s;">
+          <div style="background:white;padding:40px 30px;border-radius:20px;box-shadow:0 10px 25px rgba(0,0,0,0.08);max-width:400px;width:100%;border:1px solid #e2e8f0;text-align:center;">
+            <div style="font-size:56px;margin-bottom:16px;">✅</div>
+            <h1 style="margin:0 0 10px;font-size:24px;color:#16a34a;">تم تفعيل المنصة</h1>
+            <p style="margin:0;color:#64748b;font-size:16px;line-height:1.6;">أهلاً بك في تطبيق فصلي، جاري الدخول...</p>
+          </div>
+        </div>
+        <script>
+          setTimeout(() => {
+            const el = document.getElementById('active-overlay');
+            if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 500); }
+          }, 2500);
+        </script>
+      `;
+      const originalHtml = await response.text();
+      const modifiedHtml = originalHtml.replace("</body>", `${activeScreenHtml}</body>`);
+      return new Response(modifiedHtml, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    }
+
+    return response;
   },
 };
 
