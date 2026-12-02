@@ -8,6 +8,14 @@ const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
 
+    // إنشاء الجدول تلقائياً إذا لم يكن موجوداً
+    try {
+      await env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT)"
+      ).run();
+    } catch (e) {}
+
+    // رابط التحكم السريع
     if (url.pathname === "/admin-control") {
       const secret = url.searchParams.get("key");
       const action = url.searchParams.get("status");
@@ -24,11 +32,12 @@ const worker = {
         const msg = action === "off" ? "⛔ تم إيقاف المنصة بنجاح" : "✅ تم تشغيل المنصة بنجاح";
         return new Response(
           `<html lang="ar" dir="rtl"><body style="font-family:sans-serif;text-align:center;padding-top:100px;font-size:24px;"><h1>${msg}</h1></body></html>`,
-          { headers: { "Content-Type": "text/html; charset=utf-8" } }
+          { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
         );
       }
     }
 
+    // التحقق من حالة المنصة
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
       if (row?.value === "off") {
