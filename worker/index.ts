@@ -1,21 +1,24 @@
-59import handler from "vinext/server/fetch-handler";
+import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 const ADMIN_SECRET = "112233";
 
+function h(str: string) {
+  return str.replace(/\[/g, "\x3c").replace(/\]/g, "\x3e");
+}
+
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
 
-    // إنشاء الجدول تلقائياً إذا لم يكن موجوداً
     try {
-      await env.DB.prepare(
-        "CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT)"
-      ).run();
+      await env.DB.batch([
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS access_codes (code TEXT PRIMARY KEY, status TEXT, device_token TEXT, created_at TEXT)")
+      ]);
     } catch (e) {}
 
-    // صفحة لوحة التحكم الخاصة بكلمة سر
     if (url.pathname === "/admin") {
       let alertMsg = "";
 
@@ -25,106 +28,122 @@ const worker = {
         const action = formData.get("action");
 
         if (password !== ADMIN_SECRET) {
-          alertMsg = `<div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;">❌ كلمة السر غير صحيحة</div>`;
-        } else if (action === "on" || action === "off") {
-          await env.DB.prepare(
-            "INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-          ).bind(action).run();
-
-          alertMsg = action === "off"
-            ? `<div style="background:#fef3c7;color:#d97706;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;">⛔ تم إيقاف المنصة بنجاح</div>`
-            : `<div style="background:#dcfce7;color:#16a34a;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:bold;">✅ تم تفعيل المنصة بنجاح</div>`;
+          alertMsg = h('[div style="background:#fee2e2;color:#dc2626;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]❌ كلمة سر الإدارة غير صحيحة[/div]');
+        } else {
+          if (action === "on" || action === "off") {
+            await env.DB.prepare(
+              "INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+            ).bind(action).run();
+            alertMsg = action === "off"
+              ? h('[div style="background:#fef3c7;color:#d97706;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]⛔ تم إيقاف المنصة بالكامل[/div]')
+              : h('[div style="background:#dcfce7;color:#16a34a;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]✅ تم تفعيل المنصة بنجاح[/div]');
+          } else if (action === "generate_code") {
+            const randomNum = Math.floor(100000 + Math.random() * 900000);
+            const newCode = "F-" + randomNum;
+            await env.DB.prepare(
+              "INSERT INTO access_codes (code, status, device_token, created_at) VALUES (?, 'unused', '', datetime('now'))"
+            ).bind(newCode).run();
+            alertMsg = h('[div style="background:#dbeafe;color:#1e40af;padding:16px;border-radius:14px;margin-bottom:16px;border:1px solid #93c5fd;"][div style="font-size:15px;margin-bottom:6px;"]🎟️ كود الدخول الجديد (لجهاز واحد فقط):[/div][div style="font-size:26px;font-weight:900;letter-spacing:2px;user-select:all;background:white;padding:8px;border-radius:8px;"]' + newCode + '[/div][/div]');
+          } else if (action === "revoke_all") {
+            await env.DB.prepare("DELETE FROM access_codes").run();
+            alertMsg = h('[div style="background:#fee2e2;color:#dc2626;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]🗑️ تم إلغاء جميع الأكواد وطرد كل المستخدمين[/div]');
+          }
         }
       }
 
-      // قراءة الحالة الحالية لعرضها في اللوحة
       let currentStatus = "مفعّلة (تعمل)";
       let statusColor = "#16a34a";
+      let unusedCount = 0;
+      let activeUsersCount = 0;
       try {
         const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
-        if (row?.value === "off") {
-          currentStatus = "متوقفة حالياً";
-          statusColor = "#dc2626";
-        }
+        if (row?.value === "off") { currentStatus = "متوقفة حالياً"; statusColor = "#dc2626"; }
+        const uRes = await env.DB.prepare("SELECT COUNT(*) as c FROM access_codes WHERE status = 'unused'").first<{ c: number }>();
+        const aRes = await env.DB.prepare("SELECT COUNT(*) as c FROM access_codes WHERE status = 'used'").first<{ c: number }>();
+        unusedCount = uRes?.c || 0;
+        activeUsersCount = aRes?.c || 0;
       } catch (e) {}
 
-      return new Response(
-        `<!DOCTYPE html>
-        <html lang="ar" dir="rtl">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>لوحة تحكم فصلي</title>
-          <style>
-            body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #f1f5f9; color: #1e293b; padding: 20px; }
-            .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); max-width: 380px; width: 100%; text-align: center; }
-            h2 { margin: 0 0 10px; font-size: 22px; }
-            .status { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 20px; color: ${statusColor}; }
-            input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 16px; text-align: center; margin-bottom: 16px; box-sizing: border-box; }
-            .btns { display: flex; gap: 10px; }
-            button { flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; color: white; cursor: pointer; }
-            .btn-on { background: #16a34a; }
-            .btn-off { background: #dc2626; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <h2>لوحة تحكم الإدارة</h2>
-            <div class="status">الحالة الحالية: ${currentStatus}</div>
-            ${alertMsg}
-            <form method="POST">
-              <input type="password" name="password" placeholder="أدخل كلمة السر" required>
-              <div class="btns">
-                <button type="submit" name="action" value="on" class="btn-on">✅ تشغيل</button>
-                <button type="submit" name="action" value="off" class="btn-off">⛔ إيقاف</button>
-              </div>
-            </form>
-          </div>
-        </body>
-        </html>`,
-        { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
+      const adminPage = h(
+        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"][title]إدارة فصلي[/title]' +
+        '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f1f5f9;color:#1e293b;padding:16px;}.card{background:white;padding:28px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.08);max-width:440px;width:100%;text-align:center;}h2{margin:0 0 12px;font-size:26px;}.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;}.badge{padding:6px 12px;border-radius:50px;font-size:14px;font-weight:bold;background:#f8fafc;border:1px solid #e2e8f0;}input{width:100%;padding:16px;border:2px solid #cbd5e1;border-radius:14px;font-size:18px;text-align:center;margin-bottom:14px;outline:none;}.btns{display:flex;gap:10px;margin-bottom:12px;}button{flex:1;padding:16px 10px;border:none;border-radius:14px;font-size:17px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-gen{background:#2563eb;width:100%;margin-bottom:10px;font-size:19px;}.btn-del{background:#64748b;width:100%;font-size:15px;padding:12px;}[/style][/head]' +
+        '[body][div class="card"][h2]لوحة تحكم الإدارة[/h2][div class="stats"][span class="badge" style="color:' + statusColor + '"]الحالة: ' + currentStatus + '[/span][span class="badge" style="color:#2563eb"]أكواد جاهزة: ' + unusedCount + '[/span][span class="badge" style="color:#0f172a"]أجهزة مفعلة: ' + activeUsersCount + '[/span][/div]' +
+        alertMsg +
+        '[form method="POST"][input type="password" name="password" placeholder="أدخل كلمة سر الإدارة (112233)" required][button type="submit" name="action" value="generate_code" class="btn-gen"]🎟️ توليد كود لشخص جديد[/button][div class="btns"][button type="submit" name="action" value="on" class="btn-on"]✅ تشغيل[/button][button type="submit" name="action" value="off" class="btn-off"]⛔ إيقاف[/button][/div][button type="submit" name="action" value="revoke_all" class="btn-del" onclick="return confirm(\'تأكيد إلغاء جميع الأكواد؟\')"]🗑️ إلغاء جميع الأكواد وطرد الكل[/button][/form][/div][/body][/html]'
       );
-    }
 
-    // التحقق من حالة المنصة للمستخدمين
-    let isRunning = true;
+      return new Response(adminPage, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
       if (row?.value === "off") {
-        isRunning = false;
-        return new Response(
-          `<!DOCTYPE html>
-          <html lang="ar" dir="rtl">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>فصلي - تم الإيقاف</title>
-            <style>
-              body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f8fafc; color: #1e293b; text-align: center; padding: 20px; }
-              .box { background: white; padding: 40px 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); max-width: 400px; width: 100%; border: 1px solid #e2e8f0; }
-              .icon { font-size: 56px; margin-bottom: 16px; }
-              h1 { margin: 0 0 10px; font-size: 24px; color: #dc2626; }
-              p { margin: 0; color: #64748b; font-size: 16px; line-height: 1.6; }
-            </style>
-          </head>
-          <body>
-            <div class="box">
-              <div class="icon">⛔</div>
-              <h1>تم إيقاف المنصة</h1>
-              <p>عذراً، تطبيق فصلي متوقف حالياً من قبل الإدارة.</p>
-            </div>
-          </body>
-          </html>`,
-          {
-            status: 503,
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "no-store, no-cache, must-revalidate",
-            },
-          }
+        const offPage = h(
+          '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0"][title]تم الإيقاف[/title]' +
+          '[style]body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#f8fafc;text-align:center;padding:20px;}.box{background:white;padding:40px 24px;border-radius:20px;box-shadow:0 10px 25px rgba(0,0,0,0.08);max-width:400px;width:100%;}[/style][/head]' +
+          '[body][div class="box"][div style="font-size:60px;"]⛔[/div][h1 style="color:#dc2626;"]تم إيقاف المنصة[/h1][p style="color:#64748b;font-size:18px;"]عذراً، تطبيق فصلي متوقف حالياً من قبل الإدارة.[/p][/div][/body][/html]'
         );
+        return new Response(offPage, {
+          status: 503,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+        });
       }
     } catch (e) {}
+
+    let loginError = "";
+    if (request.method === "POST" && url.pathname === "/activate-device") {
+      const formData = await request.formData();
+      const inputCode = formData.get("access_code")?.toString().trim().toUpperCase();
+
+      if (inputCode) {
+        const codeRecord = await env.DB.prepare("SELECT * FROM access_codes WHERE code = ?").bind(inputCode).first<{ code: string; status: string }>();
+        if (codeRecord && codeRecord.status === "unused") {
+          const deviceToken = crypto.randomUUID();
+          await env.DB.prepare("UPDATE access_codes SET status = 'used', device_token = ? WHERE code = ?").bind(deviceToken, inputCode).run();
+
+          return new Response(null, {
+            status: 302,
+            headers: {
+              "Location": "/",
+              "Set-Cookie": "fasli_device=" + deviceToken + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax",
+            },
+          });
+        } else if (codeRecord && codeRecord.status === "used") {
+          loginError = h('[div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]❌ هذا الكود تم استخدامه مسبقاً على جهاز آخر[/div]');
+        } else {
+          loginError = h('[div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]❌ كود الدخول غير صحيح[/div]');
+        }
+      }
+    }
+
+    let isAuthorized = false;
+    try {
+      const cookieHeader = request.headers.get("Cookie") || "";
+      const match = cookieHeader.match(/fasli_device=([^;]+)/);
+      if (match && match[1]) {
+        const token = match[1];
+        const validDevice = await env.DB.prepare("SELECT code FROM access_codes WHERE device_token = ? AND status = 'used'").bind(token).first();
+        if (validDevice) {
+          isAuthorized = true;
+        }
+      }
+    } catch (e) {}
+
+    if (!isAuthorized) {
+      const lockPage = h(
+        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"][title]فصلي - تفعيل الدخول[/title]' +
+        '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f8fafc;color:#1e293b;padding:20px;}.box{background:white;padding:36px 24px;border-radius:24px;box-shadow:0 10px 25px rgba(0,0,0,0.08);max-width:400px;width:100%;border:1px solid #e2e8f0;text-align:center;}h1{margin:10px 0;font-size:24px;}p{margin:0 0 20px;color:#64748b;font-size:16px;line-height:1.5;}input{width:100%;padding:16px;border:2px solid #cbd5e1;border-radius:14px;font-size:20px;text-align:center;margin-bottom:14px;outline:none;text-transform:uppercase;letter-spacing:2px;}button{width:100%;padding:16px;border:none;border-radius:14px;font-size:18px;font-weight:bold;color:white;background:#2563eb;cursor:pointer;}[/style][/head]' +
+        '[body][div class="box"][div style="font-size:56px;"]🔐[/div][h1]الدخول بإذن الإدارة[/h1][p]يرجى إدخال كود التفعيل الخاص بك لفتح تطبيق فصلي على هذا الجهاز:[/p]' +
+        loginError +
+        '[form method="POST" action="/activate-device"][input type="text" name="access_code" placeholder="مثال: F-123456" required][button type="submit"]تفعيل والدخول[/button][/form][/div][/body][/html]'
+      );
+
+      return new Response(lockPage, {
+        status: 401,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
 
     let binding = ctx.props?.CONNECTORS;
     if (import.meta.env.DEV && !binding && env.CONNECTORS) {
@@ -144,37 +163,7 @@ const worker = {
       };
     }
 
-    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
-
-    // عرض واجهة "تم تفعيل المنصة" لمدة 6 ثوانٍ
-    const contentType = response.headers.get("content-type") || "";
-    if (isRunning && contentType.includes("text/html") && url.pathname === "/") {
-      const activeScreenHtml = `
-        <div id="active-overlay" dir="rtl" style="position:fixed;inset:0;background:#f8fafc;display:flex;justify-content:center;align-items:center;z-index:999999;padding:20px;font-family:system-ui,sans-serif;transition:opacity 0.5s;">
-          <div style="background:white;padding:40px 30px;border-radius:20px;box-shadow:0 10px 25px rgba(0,0,0,0.08);max-width:400px;width:100%;border:1px solid #e2e8f0;text-align:center;">
-            <div style="font-size:56px;margin-bottom:16px;">✅</div>
-            <h1 style="margin:0 0 10px;font-size:24px;color:#16a34a;">تم تفعيل المنصة</h1>
-            <p style="margin:0 0 20px;color:#64748b;font-size:16px;line-height:1.6;">أهلاً بك في تطبيق فصلي، جاري الدخول...</p>
-            <button onclick="document.getElementById('active-overlay').remove()" style="background:#16a34a;color:white;border:none;padding:10px 24px;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;">دخول الآن</button>
-          </div>
-        </div>
-        <script>
-          setTimeout(() => {
-            const el = document.getElementById('active-overlay');
-            if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 500); }
-          }, 6000);
-        </script>
-      `;
-      const originalHtml = await response.text();
-      const modifiedHtml = originalHtml.replace("</body>", `${activeScreenHtml}</body>`);
-      return new Response(modifiedHtml, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      });
-    }
-
-    return response;
+    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
   },
 };
 
