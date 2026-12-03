@@ -16,8 +16,11 @@ const worker = {
     try {
       await env.DB.batch([
         env.DB.prepare("CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT)"),
-        env.DB.prepare("CREATE TABLE IF NOT EXISTS access_codes (code TEXT PRIMARY KEY, status TEXT, device_token TEXT, created_at TEXT)")
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS access_codes (code TEXT PRIMARY KEY, status TEXT, device_token TEXT, created_at TEXT, teacher_name TEXT, expires_at TEXT)")
       ]);
+      // إضافة الأعمدة الجديدة تلقائياً لجدولك القديم دون حذف أي بيانات
+      try { await env.DB.prepare("ALTER TABLE access_codes ADD COLUMN teacher_name TEXT").run(); } catch (e) {}
+      try { await env.DB.prepare("ALTER TABLE access_codes ADD COLUMN expires_at TEXT").run(); } catch (e) {}
     } catch (e) {}
 
     if (url.pathname === "/owner") {
@@ -108,10 +111,26 @@ const worker = {
               ? h('[div style="background:#fef3c7;color:#d97706;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]⛔ تم إيقاف المنصة بالكامل[/div]')
               : h('[div style="background:#dcfce7;color:#16a34a;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]✅ تم تفعيل المنصة بنجاح[/div]');
           } else if (action === "generate_code") {
+            const teacherName = formData.get("teacher_name")?.toString().trim() || "بدون اسم";
+            const planType = formData.get("plan_type")?.toString() || "monthly";
             const randomNum = Math.floor(100000 + Math.random() * 900000);
             const newCode = "F-" + randomNum;
-            await env.DB.prepare("INSERT INTO access_codes (code, status, device_token, created_at) VALUES (?, 'unused', '', datetime('now'))").bind(newCode).run();
-            alertMsg = h('[div style="background:#dbeafe;color:#1e40af;padding:16px;border-radius:14px;margin-bottom:16px;border:1px solid #93c5fd;"][div style="font-size:15px;margin-bottom:6px;"]🎟️ كود الدخول الجديد (لجهاز واحد فقط):[/div][div style="font-size:26px;font-weight:900;letter-spacing:2px;user-select:all;background:white;padding:8px;border-radius:8px;"]' + newCode + '[/div][/div]');
+
+            let expiresAt = "";
+            let planLabel = "مفتوح (دائم)";
+            if (planType === "monthly") {
+              expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+              planLabel = "شهري (ينتهي: " + expiresAt + ")";
+            } else if (planType === "yearly") {
+              expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+              planLabel = "سنوي (ينتهي: " + expiresAt + ")";
+            }
+
+            await env.DB.prepare(
+              "INSERT INTO access_codes (code, status, device_token, created_at, teacher_name, expires_at) VALUES (?, 'unused', '', datetime('now'), ?, ?)"
+            ).bind(newCode, teacherName, expiresAt).run();
+
+            alertMsg = h('[div style="background:#dbeafe;color:#1e40af;padding:16px;border-radius:14px;margin-bottom:16px;border:1px solid #93c5fd;"][div style="font-size:15px;margin-bottom:4px;"]🎟️ كود الأستاذ: [strong]' + teacherName + '[/strong][/div][div style="font-size:13px;margin-bottom:8px;color:#1d4ed8;"]الباقة: ' + planLabel + '[/div][div style="font-size:26px;font-weight:900;letter-spacing:2px;user-select:all;background:white;padding:8px;border-radius:8px;"]' + newCode + '[/div][/div]');
           } else if (action === "revoke_all") {
             await env.DB.prepare("DELETE FROM access_codes").run();
             alertMsg = h('[div style="background:#fee2e2;color:#dc2626;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]🗑️ تم إلغاء جميع الأكواد وطرد كل المستخدمين[/div]');
@@ -144,17 +163,28 @@ const worker = {
         unusedCount = uRes?.c || 0;
         activeUsersCount = aRes?.c || 0;
 
-        const allCodes = await env.DB.prepare("SELECT code, status FROM access_codes ORDER BY created_at DESC").all<{ code: string; status: string }>();
+        const todayStr = new Date().toISOString().split("T")[0];
+        const allCodes = await env.DB.prepare("SELECT code, status, teacher_name, expires_at FROM access_codes ORDER BY created_at DESC").all<{ code: string; status: string; teacher_name: string; expires_at: string }>();
         if (allCodes.results && allCodes.results.length > 0) {
           codesListHtml = allCodes.results.map(item => {
+            const isExpired = item.expires_at && item.expires_at < todayStr;
             const isPaused = item.status === "paused";
-            const stateLabel = item.status === "used" ? "🟢 مفعل على جهاز" : (isPaused ? "🔴 متوقف (مطرود)" : "🔵 جاهز (غير مستخدم)");
+            const tName = item.teacher_name || "أستاذ (بدون اسم)";
+            const expText = item.expires_at ? ("📅 ينتهي: " + item.expires_at) : "♾️ مفتوح";
+            
+            let stateLabel = item.status === "used" ? "🟢 مفعل" : (isPaused ? "🔴 متوقف" : "🔵 جاهز");
+            if (isExpired) stateLabel = "⚠️ منتهي الصلاحية";
+
             const toggleAction = isPaused ? "resume_single" : "pause_single";
             const toggleText = isPaused ? "▶️ تشغيل" : "⛔ إيقاف";
             const toggleBg = isPaused ? "#16a34a" : "#d97706";
 
             return '[div class="code-row"]' +
-              '[div style="text-align:right;"][strong style="font-size:16px;letter-spacing:1px;display:block;"]' + item.code + '[/strong][small style="font-size:12px;color:#64748b;"]' + stateLabel + '[/small][/div]' +
+              '[div style="text-align:right;"]' +
+              '[div style="font-weight:bold;color:#1e293b;font-size:15px;"]👤 ' + tName + '[/div]' +
+              '[strong style="font-size:15px;letter-spacing:1px;color:#2563eb;display:block;"]' + item.code + '[/strong]' +
+              '[small style="font-size:12px;color:#64748b;display:block;"]' + stateLabel + ' | ' + expText + '[/small]' +
+              '[/div]' +
               '[div style="display:flex;gap:6px;"]' +
               '[button type="submit" name="action" value="' + toggleAction + '" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code" style="background:' + toggleBg + ';padding:8px 12px;font-size:13px;border-radius:8px;"]' + toggleText + '[/button]' +
               '[button type="submit" name="action" value="delete_single" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'حذف الكود نهائياً؟\')" style="background:#ef4444;padding:8px 10px;font-size:13px;border-radius:8px;"]🗑️[/button]' +
@@ -167,11 +197,14 @@ const worker = {
 
       const adminPage = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"][title]إدارة فصلي[/title]' +
-        '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f1f5f9;color:#1e293b;padding:16px;}.card{background:white;padding:28px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.08);max-width:440px;width:100%;text-align:center;}h2{margin:0 0 12px;font-size:26px;}.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;}.badge{padding:6px 12px;border-radius:50px;font-size:14px;font-weight:bold;background:#f8fafc;border:1px solid #e2e8f0;}input[type="password"]{width:100%;padding:16px;border:2px solid #cbd5e1;border-radius:14px;font-size:18px;text-align:center;margin-bottom:14px;outline:none;}.btns{display:flex;gap:10px;margin-bottom:12px;}button{flex:1;padding:16px 10px;border:none;border-radius:14px;font-size:17px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-gen{background:#2563eb;width:100%;margin-bottom:10px;font-size:19px;}.btn-del{background:#64748b;width:100%;font-size:15px;padding:12px;}.codes-box{margin-top:20px;border-top:1px solid #e2e8f0;padding-top:14px;}.code-row{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:12px;margin-bottom:8px;}[/style][/head]' +
+        '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f1f5f9;color:#1e293b;padding:16px;}.card{background:white;padding:28px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.08);max-width:440px;width:100%;text-align:center;}h2{margin:0 0 12px;font-size:26px;}.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;}.badge{padding:6px 12px;border-radius:50px;font-size:14px;font-weight:bold;background:#f8fafc;border:1px solid #e2e8f0;}input[type="password"],input[type="text"],select{width:100%;padding:14px;border:2px solid #cbd5e1;border-radius:14px;font-size:16px;text-align:center;margin-bottom:10px;outline:none;background:white;}.btns{display:flex;gap:10px;margin-bottom:12px;}button{flex:1;padding:16px 10px;border:none;border-radius:14px;font-size:17px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-gen{background:#2563eb;width:100%;margin-bottom:10px;font-size:18px;}.btn-del{background:#64748b;width:100%;font-size:15px;padding:12px;}.codes-box{margin-top:20px;border-top:1px solid #e2e8f0;padding-top:14px;}.code-row{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:12px;margin-bottom:8px;}[/style][/head]' +
         '[body][div class="card"][h2]لوحة تحكم الإدارة[/h2][div class="stats"][span class="badge" style="color:' + statusColor + '"]الحالة: ' + currentStatus + '[/span][span class="badge" style="color:#2563eb"]أكواد جاهزة: ' + unusedCount + '[/span][span class="badge" style="color:#0f172a"]أجهزة مفعلة: ' + activeUsersCount + '[/span][/div]' +
         alertMsg +
-        '[form method="POST"][input type="hidden" name="target_code" id="targetCodeInput" value=""][input type="password" name="password" placeholder="أدخل كلمة سر الإدارة" required][button type="submit" name="action" value="generate_code" class="btn-gen"]🎟️ توليد كود لشخص جديد[/button][div class="btns"][button type="submit" name="action" value="on" class="btn-on"]✅ تشغيل[/button][button type="submit" name="action" value="off" class="btn-off"]⛔ إيقاف[/button][/div][button type="submit" name="action" value="revoke_all" class="btn-del" onclick="return confirm(\'تأكيد إلغاء جميع الأكواد؟\')"]🗑️ إلغاء جميع الأكواد وطرد الكل[/button]' +
-        '[div class="codes-box"][h3 style="font-size:16px;margin:0 0 12px;text-align:right;color:#475569;"]التحكم بالأكواد الفردية:[/h3]' + codesListHtml + '[/div]' +
+        '[form method="POST"][input type="hidden" name="target_code" id="targetCodeInput" value=""][input type="password" name="password" placeholder="أدخل كلمة سر الإدارة" required]' +
+        '[input type="text" name="teacher_name" placeholder="اسم الأستاذ (مثال: أ. محمد علي)"]' +
+        '[select name="plan_type"][option value="monthly"]📅 اشتراك شهري (30 يوم)[/option][option value="yearly"]📆 اشتراك سنوي (365 يوم)[/option][option value="unlimited"]♾️ مفتوح (بدون تاريخ انتهاء)[/option][/select]' +
+        '[button type="submit" name="action" value="generate_code" class="btn-gen"]🎟️ توليد كود للأستاذ[/button][div class="btns"][button type="submit" name="action" value="on" class="btn-on"]✅ تشغيل[/button][button type="submit" name="action" value="off" class="btn-off"]⛔ إيقاف[/button][/div][button type="submit" name="action" value="revoke_all" class="btn-del" onclick="return confirm(\'تأكيد إلغاء جميع الأكواد؟\')"]🗑️ إلغاء جميع الأكواد وطرد الكل[/button]' +
+        '[div class="codes-box"][h3 style="font-size:16px;margin:0 0 12px;text-align:right;color:#475569;"]قائمة الأساتذة والأكواد:[/h3]' + codesListHtml + '[/div]' +
         '[/form][/div][/body][/html]'
       );
 
@@ -179,6 +212,7 @@ const worker = {
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
       });
     }
+
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
       if (row?.value === "off") {
@@ -194,14 +228,17 @@ const worker = {
       }
     } catch (e) {}
 
+    const todayStr = new Date().toISOString().split("T")[0];
     let loginError = "";
     if (request.method === "POST" && url.pathname === "/activate-device") {
       const formData = await request.formData();
       const inputCode = formData.get("access_code")?.toString().trim().toUpperCase();
 
       if (inputCode) {
-        const codeRecord = await env.DB.prepare("SELECT * FROM access_codes WHERE code = ?").bind(inputCode).first<{ code: string; status: string }>();
-        if (codeRecord && codeRecord.status === "unused") {
+        const codeRecord = await env.DB.prepare("SELECT * FROM access_codes WHERE code = ?").bind(inputCode).first<{ code: string; status: string; expires_at: string }>();
+        if (codeRecord && codeRecord.expires_at && codeRecord.expires_at < todayStr) {
+          loginError = h('[div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]⚠️ انتهت صلاحية اشتراك هذا الكود، يرجى التجديد مع الإدارة[/div]');
+        } else if (codeRecord && codeRecord.status === "unused") {
           const deviceToken = crypto.randomUUID();
           await env.DB.prepare("UPDATE access_codes SET status = 'used', device_token = ? WHERE code = ?").bind(deviceToken, inputCode).run();
 
@@ -228,9 +265,12 @@ const worker = {
       const match = cookieHeader.match(/fasli_device=([^;]+)/);
       if (match && match[1]) {
         const token = match[1];
-        const validDevice = await env.DB.prepare("SELECT code FROM access_codes WHERE device_token = ? AND status = 'used'").bind(token).first();
+        const validDevice = await env.DB.prepare("SELECT code, expires_at FROM access_codes WHERE device_token = ? AND status = 'used'").bind(token).first<{ code: string; expires_at: string }>();
         if (validDevice) {
-          isAuthorized = true;
+          const isExpired = validDevice.expires_at && validDevice.expires_at < todayStr;
+          if (!isExpired) {
+            isAuthorized = true;
+          }
         }
       }
     } catch (e) {}
@@ -278,4 +318,3 @@ const worker = {
 };
 
 export default worker;
-
