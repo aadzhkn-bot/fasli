@@ -20,8 +20,8 @@ const CODE12_HEAD_ASSETS =
   '.c12-text{font-size:14px;font-weight:700;position:relative;z-index:1;letter-spacing:0.2px;}' +
   '.c12-brand{font-weight:900;background:linear-gradient(90deg,#38bdf8,#818cf8,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 3s linear infinite;padding:0 3px;display:inline-block;}' +
   '@keyframes c12-shine{to{background-position:200% center;}}' +
-  'body{padding-top:54px !important;}' +
-  '@media(max-width:480px){.c12-text{font-size:12px;}.c12-banner{padding:7px 10px;gap:6px;}body{padding-top:48px !important;}}' +
+  'body{padding-top:50px !important;}' +
+  '@media(max-width:480px){.c12-text{font-size:12px;}.c12-banner{padding:7px 10px;gap:6px;}body{padding-top:44px !important;}}' +
   '[/style]';
 
 const CODE12_TOP_BAR =
@@ -113,6 +113,7 @@ const worker = {
             headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
           });
         }
+      } catch (e) {}
       let alertMsg = "";
 
       if (request.method === "POST") {
@@ -245,7 +246,6 @@ const worker = {
         });
       }
     } catch (e) {}
-      } catch (e) {}
     const todayStr = new Date().toISOString().split("T")[0];
     let loginError = "";
     if (request.method === "POST" && url.pathname === "/activate-device") {
@@ -337,7 +337,31 @@ const worker = {
       };
     }
 
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("text/html")) {
+      let html = await response.text();
+      const headAssets = h(CODE12_HEAD_ASSETS);
+      const topBar = h(CODE12_TOP_BAR);
+
+      if (html.includes("</head>")) {
+        html = html.replace("</head>", headAssets + "</head>");
+      }
+      if (html.includes("<body")) {
+        html = html.replace(/(<body[^>]*>)/i, "$1" + topBar);
+      }
+
+      const newHeaders = new Headers(response.headers);
+      newHeaders.delete("content-length");
+      return new Response(html, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: newHeaders,
+      });
+    }
+
+    return response;
   },
 };
 
