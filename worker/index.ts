@@ -12,7 +12,7 @@ function h(str: string) {
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
-  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#f8fafc;font-family:"Cairo",system-ui,sans-serif;padding:9px 14px;text-align:center;border-bottom:2px solid #38bdf8;box-shadow:0 4px 20px rgba(56,189,248,0.22);display:flex;justify-content:center;align-items:center;gap:8px;overflow:hidden;}' +
+  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#f8fafc;font-family:"Cairo",system-ui,sans-serif;padding:9px 14px;text-align:center;border-bottom:2px solid #38bdf8;box-shadow:0 4px 20px rgba(56,189,248,0.25);display:flex;justify-content:center;align-items:center;gap:8px;overflow:hidden;}' +
   '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.18),transparent);animation:c12-shimmer 4s infinite linear;}' +
   '@keyframes c12-shimmer{0%{left:-100%;}100%{left:200%;}}' +
   '.c12-badge{background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;padding:2px 7px;border-radius:6px;font-family:monospace;font-size:12px;font-weight:bold;animation:c12-pulse 2s infinite;position:relative;z-index:1;}' +
@@ -20,8 +20,8 @@ const CODE12_HEAD_ASSETS =
   '.c12-text{font-size:14px;font-weight:700;position:relative;z-index:1;letter-spacing:0.2px;}' +
   '.c12-brand{font-weight:900;background:linear-gradient(90deg,#38bdf8,#818cf8,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 3s linear infinite;padding:0 3px;display:inline-block;}' +
   '@keyframes c12-shine{to{background-position:200% center;}}' +
-  'body{padding-top:50px !important;}' +
-  '@media(max-width:480px){.c12-text{font-size:12px;}.c12-banner{padding:7px 10px;gap:6px;}body{padding-top:44px !important;}}' +
+  'body{padding-top:46px !important;}' +
+  '@media(max-width:480px){.c12-text{font-size:12px;}.c12-banner{padding:7px 10px;gap:6px;}body{padding-top:40px !important;}}' +
   '[/style]';
 
 const CODE12_TOP_BAR =
@@ -343,13 +343,24 @@ const worker = {
     if (contentType.includes("text/html")) {
       let html = await response.text();
       const headAssets = h(CODE12_HEAD_ASSETS);
-      const topBar = h(CODE12_TOP_BAR);
+      const topBar = h(CODE12_TOP_BAR).replace(/"/g, '\\"');
+
+      const injectScript = `<script>
+        (function(){
+          function addC12(){
+            if(!document.querySelector('.c12-banner')){
+              var div = document.createElement('div');
+              div.innerHTML = "${topBar}";
+              document.documentElement.appendChild(div.firstChild);
+            }
+          }
+          addC12();
+          setInterval(addC12, 1000);
+        })();
+      </script>`;
 
       if (html.includes("</head>")) {
-        html = html.replace("</head>", headAssets + "</head>");
-      }
-      if (html.includes("<body")) {
-        html = html.replace(/(<body[^>]*>)/i, "$1" + topBar);
+        html = html.replace("</head>", headAssets + injectScript + "</head>");
       }
 
       const newHeaders = new Headers(response.headers);
