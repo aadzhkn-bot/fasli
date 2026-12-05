@@ -12,23 +12,31 @@ function h(str: string) {
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
-  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#f8fafc;font-family:"Cairo",system-ui,sans-serif;padding:9px 14px;text-align:center;border-bottom:2px solid #38bdf8;box-shadow:0 4px 20px rgba(56,189,248,0.25);display:flex;justify-content:center;align-items:center;gap:8px;overflow:hidden;}' +
-  '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.18),transparent);animation:c12-shimmer 4s infinite linear;}' +
+  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%);color:#f8fafc;font-family:"Cairo",system-ui,sans-serif;padding:8px 12px;text-align:center;border-bottom:2px solid #38bdf8;box-shadow:0 4px 22px rgba(56,189,248,0.3);display:flex;justify-content:center;align-items:center;gap:8px;overflow:hidden;text-decoration:none;cursor:pointer;}' +
+  '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.28),transparent);animation:c12-shimmer 2.8s infinite linear;}' +
   '@keyframes c12-shimmer{0%{left:-100%;}100%{left:200%;}}' +
-  '.c12-badge{background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;padding:2px 7px;border-radius:6px;font-family:monospace;font-size:12px;font-weight:bold;animation:c12-pulse 2s infinite;position:relative;z-index:1;}' +
-  '@keyframes c12-pulse{0%,100%{box-shadow:0 0 4px rgba(56,189,248,0.2);}50%{box-shadow:0 0 12px rgba(56,189,248,0.7);}}' +
-  '.c12-text{font-size:14px;font-weight:700;position:relative;z-index:1;letter-spacing:0.2px;}' +
-  '.c12-brand{font-weight:900;background:linear-gradient(90deg,#38bdf8,#818cf8,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 3s linear infinite;padding:0 3px;display:inline-block;}' +
+  '.c12-motion{display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;z-index:1;animation:c12-sway 3.5s ease-in-out infinite;}' +
+  '.c12-banner:hover .c12-motion{animation-play-state:paused;}' +
+  '@keyframes c12-sway{0%,100%{transform:translateX(0px);}25%{transform:translateX(10px);}75%{transform:translateX(-10px);}}' +
+  '.c12-badge{background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.55);color:#38bdf8;padding:2px 7px;border-radius:6px;font-family:monospace;font-size:12px;font-weight:bold;animation:c12-pulse 1.8s infinite;flex-shrink:0;}' +
+  '@keyframes c12-pulse{0%,100%{box-shadow:0 0 4px rgba(56,189,248,0.25);transform:scale(1);}50%{box-shadow:0 0 14px rgba(56,189,248,0.85);transform:scale(1.06);}}' +
+  '.c12-text{font-size:13.5px;font-weight:700;letter-spacing:0.2px;color:#f8fafc;}' +
+  '.c12-brand{font-weight:900;background:linear-gradient(90deg,#38bdf8,#a855f7,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 2.5s linear infinite;padding:0 3px;display:inline-block;}' +
   '@keyframes c12-shine{to{background-position:200% center;}}' +
+  '.c12-cta{background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:50px;box-shadow:0 2px 8px rgba(34,197,94,0.4);flex-shrink:0;animation:c12-bounce 2s infinite;}' +
+  '@keyframes c12-bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-2px);}}' +
   'body{padding-top:46px !important;}' +
-  '@media(max-width:480px){.c12-text{font-size:12px;}.c12-banner{padding:7px 10px;gap:6px;}body{padding-top:40px !important;}}' +
+  '@media(max-width:480px){.c12-text{font-size:11.5px;}.c12-banner{padding:6px 8px;}.c12-cta{font-size:10px;padding:2px 6px;}body{padding-top:40px !important;}}' +
   '[/style]';
 
 const CODE12_TOP_BAR =
-  '[div class="c12-banner"]' +
+  '[a href="https://wa.me' + encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، أرغب بالتواصل معكم بخصوص تصميم وتطوير المواقع والتطبيقات") + '" target="_blank" rel="noopener noreferrer" class="c12-banner"]' +
+  '[div class="c12-motion"]' +
   '[span class="c12-badge"]&lt;/&gt;[/span]' +
-  '[span class="c12-text"]تم تصميم الموقع بواسطة [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span]' +
-  '[/div]';
+  '[span class="c12-text"]تصميم وتطوير [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span]' +
+  '[span class="c12-cta"]تواصل ↗[/span]' +
+  '[/div]' +
+  '[/a]';
 
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
