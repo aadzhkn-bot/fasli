@@ -19,7 +19,7 @@ const CODE12_HEAD_ASSETS =
   '@keyframes c12-shimmer{0%{left:-100%;}100%{left:200%;}}' +
   '.c12-marquee{display:flex;width:max-content;direction:ltr;animation:c12-scroll 18s linear infinite;align-items:center;}' +
   '.c12-banner:hover .c12-marquee,.c12-banner:active .c12-marquee{animation-play-state:paused;}' +
-  '@keyframes c12-scroll{0%{transform:translateX(0%);}100%{transform:translateX(-50%);}}' +
+  '@keyframes c12-scroll{0%{transform:translateX(-50%);}100%{transform:translateX(0%);}}' +
   '.c12-item{display:inline-flex;align-items:center;gap:10px;padding:0 28px;white-space:nowrap;direction:rtl;}' +
   '.c12-badge{background:rgba(56,189,248,0.2);border:1.5px solid #38bdf8;color:#38bdf8;padding:3px 9px;border-radius:8px;font-family:monospace;font-size:14px;font-weight:900;box-shadow:0 0 10px rgba(56,189,248,0.5);}' +
   '.c12-text{font-size:17px;font-weight:800;color:#f8fafc;letter-spacing:0.3px;}' +
