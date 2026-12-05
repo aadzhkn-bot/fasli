@@ -14,6 +14,9 @@ const INTL_NUM = "964" + "770" + "785" + "3914";
 const WA_AD_MSG = encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، تواصلت معك بخصوص تصميم وتطوير المواقع والتطبيقات");
 const WA_AD_LINK = "whatsapp://send?phone=" + INTL_NUM + "&text=" + WA_AD_MSG;
 
+const ADMIN_PWA_TAG = '[link rel="manifest" href="/admin-manifest.json"][meta name="theme-color" content="#2563eb"][meta name="apple-mobile-web-app-capable" content="yes"]';
+const OWNER_PWA_TAG = '[link rel="manifest" href="/owner-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]';
+
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
@@ -52,6 +55,35 @@ const CODE12_TOP_BAR =
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/admin-manifest.json") {
+      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e40af"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">⚙️</text></svg>');
+      return new Response(JSON.stringify({
+        name: "إدارة فصلي - code 12",
+        short_name: "إدارة فصلي",
+        start_url: "/admin",
+        scope: "/admin",
+        display: "standalone",
+        background_color: "#f1f5f9",
+        theme_color: "#2563eb",
+        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+      }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+    }
+
+    if (url.pathname === "/owner-manifest.json") {
+      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#fbbf24">👑</text></svg>');
+      return new Response(JSON.stringify({
+        name: "المالك الأعلى - فصلي",
+        short_name: "المالك الأعلى",
+        start_url: "/owner",
+        scope: "/owner",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+      }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+    }
+
     if (url.pathname === "/owner") {
       let alertMsg = "";
 
@@ -90,6 +122,7 @@ const worker = {
 
       const ownerPage = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"][title]لوحة المالك العليا[/title]' +
+        OWNER_PWA_TAG +
         '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#0f172a;color:#f8fafc;padding:16px;}.card{background:#1e293b;padding:28px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.3);max-width:440px;width:100%;text-align:center;border:1px solid #334155;}h2{margin:0 0 8px;font-size:24px;}.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;}.badge{padding:8px 14px;border-radius:50px;font-size:13px;font-weight:bold;background:#0f172a;border:1px solid #334155;}input{width:100%;padding:16px;border:2px solid #475569;background:#0f172a;color:white;border-radius:14px;font-size:18px;text-align:center;margin-bottom:16px;outline:none;}.section-title{font-size:14px;color:#94a3b8;margin:14px 0 8px;text-align:right;font-weight:bold;}.btns{display:flex;gap:10px;margin-bottom:12px;}button{flex:1;padding:15px 10px;border:none;border-radius:14px;font-size:16px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-link{display:block;margin-top:16px;color:#38bdf8;text-decoration:none;font-size:14px;}[/style]' +
         CODE12_HEAD_ASSETS + '[/head]' +
         '[body]' + CODE12_TOP_BAR + '[div class="card"][h2]👑 لوحة التحكم العليا (المالك)[/h2][p style="color:#94a3b8;font-size:13px;margin:0 0 16px;"]تحكم مركزي في واجهة الإدارة والتطبيق[/p]' +
@@ -114,6 +147,7 @@ const worker = {
         if (adminLockRow?.value === "off") {
           const lockedAdminPage = h(
             '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0"][title]اللوحة مقفلة[/title]' +
+            ADMIN_PWA_TAG +
             '[style]body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#0f172a;color:white;text-align:center;padding:20px;}.box{background:#1e293b;padding:40px 24px;border-radius:24px;border:1px solid #334155;max-width:400px;width:100%;}[/style]' +
             CODE12_HEAD_ASSETS + '[/head]' +
             '[body]' + CODE12_TOP_BAR + '[div class="box"][div style="font-size:60px;margin-bottom:12px;"]🔒[/div][h2 style="color:#f87171;margin:0 0 10px;"]تم إطفاء لوحة الإدارة[/h2][p style="color:#94a3b8;font-size:16px;margin:0;"]هذه الواجهة متوقفة ومقفلة حالياً من قبل المالك الأعلى.[/p][/div][/body][/html]'
@@ -124,6 +158,7 @@ const worker = {
           });
         }
       } catch (e) {}
+
       let alertMsg = "";
 
       if (request.method === "POST") {
@@ -180,6 +215,7 @@ const worker = {
           }
         }
       }
+
       let currentStatus = "مفعّلة (تعمل)";
       let statusColor = "#16a34a";
       let unusedCount = 0;
@@ -229,6 +265,7 @@ const worker = {
 
       const adminPage = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"][title]إدارة فصلي[/title]' +
+        ADMIN_PWA_TAG +
         '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f1f5f9;color:#1e293b;padding:16px;}.card{background:white;padding:28px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.08);max-width:440px;width:100%;text-align:center;}h2{margin:0 0 12px;font-size:26px;}.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;}.badge{padding:6px 12px;border-radius:50px;font-size:14px;font-weight:bold;background:#f8fafc;border:1px solid #e2e8f0;}input[type="password"],select{width:100%;padding:14px;border:2px solid #cbd5e1;border-radius:14px;font-size:16px;text-align:center;margin-bottom:10px;outline:none;background:white;}.btns{display:flex;gap:10px;margin-bottom:12px;}button{flex:1;padding:16px 10px;border:none;border-radius:14px;font-size:17px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-gen{background:#2563eb;width:100%;margin-bottom:10px;font-size:18px;}.btn-del{background:#64748b;width:100%;font-size:15px;padding:12px;}.codes-box{margin-top:20px;border-top:1px solid #e2e8f0;padding-top:14px;}.code-row{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:12px;margin-bottom:8px;}[/style]' +
         CODE12_HEAD_ASSETS + '[/head]' +
         '[body]' + CODE12_TOP_BAR + '[div class="card"][h2]لوحة تحكم الإدارة[/h2][div class="stats"][span class="badge" style="color:' + statusColor + '"]الحالة: ' + currentStatus + '[/span][span class="badge" style="color:#2563eb"]أكواد جاهزة: ' + unusedCount + '[/span][span class="badge" style="color:#0f172a"]أجهزة مفعلة: ' + activeUsersCount + '[/span][/div]' +
@@ -260,6 +297,7 @@ const worker = {
         });
       }
     } catch (e) {}
+
     const todayStr = new Date().toISOString().split("T")[0];
     let loginError = "";
     if (request.method === "POST" && url.pathname === "/activate-device") {
@@ -391,3 +429,4 @@ const worker = {
 };
 
 export default worker;
+
