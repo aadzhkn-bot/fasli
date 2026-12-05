@@ -14,8 +14,9 @@ const INTL_NUM = "964" + "770" + "785" + "3914";
 const WA_AD_MSG = encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، تواصلت معك بخصوص تصميم وتطوير المواقع والتطبيقات");
 const WA_AD_LINK = "whatsapp://send?phone=" + INTL_NUM + "&text=" + WA_AD_MSG;
 
-const ADMIN_PWA_TAG = '[link rel="manifest" href="/admin-manifest.json"][meta name="theme-color" content="#2563eb"][meta name="apple-mobile-web-app-capable" content="yes"]';
-const OWNER_PWA_TAG = '[link rel="manifest" href="/owner-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]';
+const SW_REGISTER_SCRIPT = '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]';
+const ADMIN_PWA_TAG = '[link rel="manifest" href="/admin-manifest.json"][meta name="theme-color" content="#2563eb"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
+const OWNER_PWA_TAG = '[link rel="manifest" href="/owner-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
 
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
@@ -56,9 +57,16 @@ const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/panel-sw.js") {
+      return new Response("self.addEventListener('fetch', function(e) {});", {
+        headers: { "Content-Type": "application/javascript; charset=utf-8" }
+      });
+    }
+
     if (url.pathname === "/admin-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e40af"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">⚙️</text></svg>');
       return new Response(JSON.stringify({
+        id: "/admin-app-code12",
         name: "إدارة فصلي - code 12",
         short_name: "إدارة فصلي",
         start_url: "/admin",
@@ -66,13 +74,14 @@ const worker = {
         display: "standalone",
         background_color: "#f1f5f9",
         theme_color: "#2563eb",
-        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
       }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
 
     if (url.pathname === "/owner-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#fbbf24">👑</text></svg>');
       return new Response(JSON.stringify({
+        id: "/owner-app-code12",
         name: "المالك الأعلى - فصلي",
         short_name: "المالك الأعلى",
         start_url: "/owner",
@@ -80,10 +89,9 @@ const worker = {
         display: "standalone",
         background_color: "#0f172a",
         theme_color: "#0f172a",
-        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
       }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
-
     if (url.pathname === "/owner") {
       let alertMsg = "";
 
@@ -158,7 +166,6 @@ const worker = {
           });
         }
       } catch (e) {}
-
       let alertMsg = "";
 
       if (request.method === "POST") {
@@ -215,7 +222,6 @@ const worker = {
           }
         }
       }
-
       let currentStatus = "مفعّلة (تعمل)";
       let statusColor = "#16a34a";
       let unusedCount = 0;
@@ -297,7 +303,6 @@ const worker = {
         });
       }
     } catch (e) {}
-
     const todayStr = new Date().toISOString().split("T")[0];
     let loginError = "";
     if (request.method === "POST" && url.pathname === "/activate-device") {
@@ -429,4 +434,3 @@ const worker = {
 };
 
 export default worker;
-
