@@ -9,32 +9,38 @@ function h(str: string) {
   return str.replace(/\[/g, "\x3c").replace(/\]/g, "\x3e");
 }
 
+const WA_AD_LINK = "https://whatsapp.com" + encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، تواصلت معك بخصوص تصميم وتطوير المواقع والتطبيقات");
+
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
-  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%);color:#f8fafc;font-family:"Cairo",system-ui,sans-serif;padding:8px 12px;text-align:center;border-bottom:2px solid #38bdf8;box-shadow:0 4px 22px rgba(56,189,248,0.3);display:flex;justify-content:center;align-items:center;gap:8px;overflow:hidden;text-decoration:none;cursor:pointer;}' +
-  '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.28),transparent);animation:c12-shimmer 2.8s infinite linear;}' +
+  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;height:54px;background:linear-gradient(135deg,#090d16 0%,#1e1b4b 50%,#090d16 100%);color:#ffffff;font-family:"Cairo",system-ui,sans-serif;border-bottom:2.5px solid #38bdf8;box-shadow:0 6px 25px rgba(56,189,248,0.38);display:flex;align-items:center;overflow:hidden;text-decoration:none;cursor:pointer;}' +
+  '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.25),transparent);animation:c12-shimmer 3s infinite linear;z-index:2;pointer-events:none;}' +
   '@keyframes c12-shimmer{0%{left:-100%;}100%{left:200%;}}' +
-  '.c12-motion{display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;z-index:1;animation:c12-sway 3.5s ease-in-out infinite;}' +
-  '.c12-banner:hover .c12-motion{animation-play-state:paused;}' +
-  '@keyframes c12-sway{0%,100%{transform:translateX(0px);}25%{transform:translateX(10px);}75%{transform:translateX(-10px);}}' +
-  '.c12-badge{background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.55);color:#38bdf8;padding:2px 7px;border-radius:6px;font-family:monospace;font-size:12px;font-weight:bold;animation:c12-pulse 1.8s infinite;flex-shrink:0;}' +
-  '@keyframes c12-pulse{0%,100%{box-shadow:0 0 4px rgba(56,189,248,0.25);transform:scale(1);}50%{box-shadow:0 0 14px rgba(56,189,248,0.85);transform:scale(1.06);}}' +
-  '.c12-text{font-size:13.5px;font-weight:700;letter-spacing:0.2px;color:#f8fafc;}' +
-  '.c12-brand{font-weight:900;background:linear-gradient(90deg,#38bdf8,#a855f7,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 2.5s linear infinite;padding:0 3px;display:inline-block;}' +
+  '.c12-marquee{display:flex;width:max-content;animation:c12-scroll 16s linear infinite;align-items:center;}' +
+  '.c12-banner:hover .c12-marquee,.c12-banner:active .c12-marquee{animation-play-state:paused;}' +
+  '@keyframes c12-scroll{0%{transform:translateX(-50%);}100%{transform:translateX(0%);}}' +
+  '.c12-item{display:inline-flex;align-items:center;gap:10px;padding:0 28px;white-space:nowrap;}' +
+  '.c12-badge{background:rgba(56,189,248,0.2);border:1.5px solid #38bdf8;color:#38bdf8;padding:3px 9px;border-radius:8px;font-family:monospace;font-size:14px;font-weight:900;box-shadow:0 0 10px rgba(56,189,248,0.5);}' +
+  '.c12-text{font-size:17px;font-weight:800;color:#f8fafc;letter-spacing:0.3px;}' +
+  '.c12-brand{font-size:18px;font-weight:900;background:linear-gradient(90deg,#38bdf8,#c084fc,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 2.5s linear infinite;padding:0 4px;}' +
   '@keyframes c12-shine{to{background-position:200% center;}}' +
-  '.c12-cta{background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:50px;box-shadow:0 2px 8px rgba(34,197,94,0.4);flex-shrink:0;animation:c12-bounce 2s infinite;}' +
-  '@keyframes c12-bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-2px);}}' +
-  'body{padding-top:46px !important;}' +
-  '@media(max-width:480px){.c12-text{font-size:11.5px;}.c12-banner{padding:6px 8px;}.c12-cta{font-size:10px;padding:2px 6px;}body{padding-top:40px !important;}}' +
+  '.c12-cta{background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff;font-size:13px;font-weight:900;padding:4px 12px;border-radius:50px;box-shadow:0 2px 10px rgba(34,197,94,0.5);}' +
+  'body{padding-top:58px !important;}' +
+  '@media(max-width:480px){.c12-banner{height:50px;}.c12-text{font-size:15px;}.c12-brand{font-size:16px;}.c12-cta{font-size:12px;padding:3px 10px;}body{padding-top:54px !important;}}' +
   '[/style]';
 
-const CODE12_TOP_BAR =
-  '[a href="https://wa.me' + encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، أرغب بالتواصل معكم بخصوص تصميم وتطوير المواقع والتطبيقات") + '" target="_blank" rel="noopener noreferrer" class="c12-banner"]' +
-  '[div class="c12-motion"]' +
+const CODE12_SINGLE_ITEM =
+  '[div class="c12-item"]' +
   '[span class="c12-badge"]&lt;/&gt;[/span]' +
-  '[span class="c12-text"]تصميم وتطوير [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span]' +
-  '[span class="c12-cta"]تواصل ↗[/span]' +
+  '[span class="c12-text"]تم تصميم وتطوير الموقع بواسطة [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span]' +
+  '[span class="c12-cta"]💬 تواصل واتساب ↗[/span]' +
+  '[/div]';
+
+const CODE12_TOP_BAR =
+  '[a href="' + WA_AD_LINK + '" target="_blank" rel="noopener noreferrer" class="c12-banner"]' +
+  '[div class="c12-marquee"]' +
+  CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM +
   '[/div]' +
   '[/a]';
 
@@ -308,7 +314,7 @@ const worker = {
 
     if (!isAuthorized) {
       const waMsg = encodeURIComponent("السلام عليكم، أرجو تزويدي بكود تفعيل تطبيق فصلي");
-      const waUrl = "https://wa.me" + waMsg;
+      const waUrl = "https://whatsapp.com" + waMsg;
       const lockPage = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"][title]فصلي - تفعيل الدخول[/title]' +
         '[style]*{box-sizing:border-box;}body{font-family:system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f8fafc;color:#1e293b;padding:20px;}.box{background:white;padding:32px 22px;border-radius:24px;box-shadow:0 10px 25px rgba(0,0,0,0.08);max-width:400px;width:100%;border:1px solid #e2e8f0;text-align:center;}h1{margin:8px 0;font-size:24px;}p{margin:0 0 18px;color:#64748b;font-size:16px;line-height:1.5;}input{width:100%;padding:15px;border:2px solid #cbd5e1;border-radius:14px;font-size:18px;text-align:center;margin-bottom:12px;outline:none;}.code-input{text-transform:uppercase;letter-spacing:2px;font-weight:bold;}button{width:100%;padding:16px;border:none;border-radius:14px;font-size:18px;font-weight:bold;color:white;background:#2563eb;cursor:pointer;margin-bottom:16px;}.contact-box{background:#f1f5f9;padding:16px;border-radius:16px;border:1px solid #e2e8f0;}.wa-btn{display:block;width:100%;padding:14px;background:#16a34a;color:white;text-decoration:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:10px;}.phone-num{display:inline-block;margin-top:8px;font-size:18px;font-weight:bold;color:#0f172a;text-decoration:none;direction:ltr;}[/style]' +
