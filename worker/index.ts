@@ -14,13 +14,13 @@ const WA_AD_LINK = "https://whatsapp.com" + encodeURIComponent("السلام ع�
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
-  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;height:54px;background:linear-gradient(135deg,#090d16 0%,#1e1b4b 50%,#090d16 100%);color:#ffffff;font-family:"Cairo",system-ui,sans-serif;border-bottom:2.5px solid #38bdf8;box-shadow:0 6px 25px rgba(56,189,248,0.38);display:flex;align-items:center;overflow:hidden;text-decoration:none;cursor:pointer;}' +
+  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;height:54px;background:linear-gradient(135deg,#090d16 0%,#1e1b4b 50%,#090d16 100%);color:#ffffff;font-family:"Cairo",system-ui,sans-serif;border-bottom:2.5px solid #38bdf8;box-shadow:0 6px 25px rgba(56,189,248,0.38);display:flex;align-items:center;overflow:hidden;text-decoration:none;cursor:pointer;direction:ltr;}' +
   '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.25),transparent);animation:c12-shimmer 3s infinite linear;z-index:2;pointer-events:none;}' +
   '@keyframes c12-shimmer{0%{left:-100%;}100%{left:200%;}}' +
-  '.c12-marquee{display:flex;width:max-content;animation:c12-scroll 16s linear infinite;align-items:center;}' +
+  '.c12-marquee{display:flex;width:max-content;direction:ltr;animation:c12-scroll 18s linear infinite;align-items:center;}' +
   '.c12-banner:hover .c12-marquee,.c12-banner:active .c12-marquee{animation-play-state:paused;}' +
-  '@keyframes c12-scroll{0%{transform:translateX(-50%);}100%{transform:translateX(0%);}}' +
-  '.c12-item{display:inline-flex;align-items:center;gap:10px;padding:0 28px;white-space:nowrap;}' +
+  '@keyframes c12-scroll{0%{transform:translateX(0%);}100%{transform:translateX(-50%);}}' +
+  '.c12-item{display:inline-flex;align-items:center;gap:10px;padding:0 28px;white-space:nowrap;direction:rtl;}' +
   '.c12-badge{background:rgba(56,189,248,0.2);border:1.5px solid #38bdf8;color:#38bdf8;padding:3px 9px;border-radius:8px;font-family:monospace;font-size:14px;font-weight:900;box-shadow:0 0 10px rgba(56,189,248,0.5);}' +
   '.c12-text{font-size:17px;font-weight:800;color:#f8fafc;letter-spacing:0.3px;}' +
   '.c12-brand{font-size:18px;font-weight:900;background:linear-gradient(90deg,#38bdf8,#c084fc,#38bdf8);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 2.5s linear infinite;padding:0 4px;}' +
