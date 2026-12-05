@@ -52,16 +52,6 @@ const CODE12_TOP_BAR =
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
-
-    try {
-      await env.DB.batch([
-        env.DB.prepare("CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT)"),
-        env.DB.prepare("CREATE TABLE IF NOT EXISTS access_codes (code TEXT PRIMARY KEY, status TEXT, device_token TEXT, created_at TEXT, teacher_name TEXT, expires_at TEXT)")
-      ]);
-      try { await env.DB.prepare("ALTER TABLE access_codes ADD COLUMN teacher_name TEXT").run(); } catch (e) {}
-      try { await env.DB.prepare("ALTER TABLE access_codes ADD COLUMN expires_at TEXT").run(); } catch (e) {}
-    } catch (e) {}
-
     if (url.pathname === "/owner") {
       let alertMsg = "";
 
@@ -134,7 +124,6 @@ const worker = {
           });
         }
       } catch (e) {}
-
       let alertMsg = "";
 
       if (request.method === "POST") {
@@ -174,6 +163,9 @@ const worker = {
           } else if (action === "revoke_all") {
             await env.DB.prepare("DELETE FROM access_codes").run();
             alertMsg = h('[div style="background:#fee2e2;color:#dc2626;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]🗑️ تم إلغاء جميع الأكواد وطرد كل المستخدمين[/div]');
+          } else if (action === "reset_device" && targetCode) {
+            await env.DB.prepare("UPDATE access_codes SET status = 'unused', device_token = '' WHERE code = ?").bind(targetCode).run();
+            alertMsg = h('[div style="background:#e0f2fe;color:#0369a1;padding:12px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]🔄 تم تصفير الجهاز للكود (' + targetCode + ')، يمكن للأستاذ الدخول من جهازه الجديد الآن بنفس الكود[/div]');
           } else if (action === "pause_single" && targetCode) {
             await env.DB.prepare("UPDATE access_codes SET status = 'paused' WHERE code = ?").bind(targetCode).run();
             alertMsg = h('[div style="background:#fef3c7;color:#d97706;padding:12px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]⏸️ تم إيقاف الكود (' + targetCode + ') وطرد جهازه مؤقتاً[/div]');
@@ -188,7 +180,6 @@ const worker = {
           }
         }
       }
-
       let currentStatus = "مفعّلة (تعمل)";
       let statusColor = "#16a34a";
       let unusedCount = 0;
@@ -216,7 +207,7 @@ const worker = {
             if (isExpired) stateLabel = "⚠️ منتهي الصلاحية";
 
             const toggleAction = isPaused ? "resume_single" : "pause_single";
-            const toggleText = isPaused ? "▶️ تشغيل" : "⛔ إيقاف";
+            const toggleText = isPaused ? "▶️" : "⛔";
             const toggleBg = isPaused ? "#16a34a" : "#d97706";
 
             return '[div class="code-row"]' +
@@ -225,9 +216,10 @@ const worker = {
               '[strong style="font-size:15px;letter-spacing:1px;color:#2563eb;display:block;"]' + item.code + '[/strong]' +
               '[small style="font-size:12px;color:#64748b;display:block;"]' + stateLabel + ' | ' + expText + '[/small]' +
               '[/div]' +
-              '[div style="display:flex;gap:6px;"]' +
-              '[button type="submit" name="action" value="' + toggleAction + '" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code" style="background:' + toggleBg + ';padding:8px 12px;font-size:13px;border-radius:8px;"]' + toggleText + '[/button]' +
-              '[button type="submit" name="action" value="delete_single" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'حذف الكود نهائياً؟\')" style="background:#ef4444;padding:8px 10px;font-size:13px;border-radius:8px;"]🗑️[/button]' +
+              '[div style="display:flex;gap:5px;"]' +
+              '[button type="submit" name="action" value="reset_device" title="تصفير الجهاز" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'تصفير الجهاز ليدخل الأستاذ من جهاز جديد؟\')" style="background:#0284c7;padding:8px 10px;font-size:13px;border-radius:8px;"]🔄[/button]' +
+              '[button type="submit" name="action" value="' + toggleAction + '" title="إيقاف/تشغيل" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code" style="background:' + toggleBg + ';padding:8px 10px;font-size:13px;border-radius:8px;"]' + toggleText + '[/button]' +
+              '[button type="submit" name="action" value="delete_single" title="حذف نهائي" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'حذف الكود نهائياً؟\')" style="background:#ef4444;padding:8px 10px;font-size:13px;border-radius:8px;"]🗑️[/button]' +
               '[/div][/div]';
           }).join("");
         } else {
@@ -244,7 +236,7 @@ const worker = {
         '[form method="POST"][input type="hidden" name="target_code" id="targetCodeInput" value=""][input type="password" name="password" placeholder="أدخل كلمة سر الإدارة" required]' +
         '[select name="plan_type"][option value="monthly"]📅 اشتراك شهري (30 يوم)[/option][option value="yearly"]📆 اشتراك سنوي (365 يوم)[/option][option value="unlimited"]♾️ مفتوح (بدون تاريخ انتهاء)[/option][/select]' +
         '[button type="submit" name="action" value="generate_code" class="btn-gen"]🎟️ توليد كود لشخص جديد[/button][div class="btns"][button type="submit" name="action" value="on" class="btn-on"]✅ تشغيل[/button][button type="submit" name="action" value="off" class="btn-off"]⛔ إيقاف[/button][/div][button type="submit" name="action" value="revoke_all" class="btn-del" onclick="return confirm(\'تأكيد إلغاء جميع الأكواد؟\')"]🗑️ إلغاء جميع الأكواد وطرد الكل[/button]' +
-        '[div class="codes-box"][h3 style="font-size:16px;margin:0 0 12px;text-align:right;color:#475569;"]قائمة الأساتذة والأكواد:[/h3]' + codesListHtml + '[/div]' +
+        '[div class="codes-box"][h3 style="font-size:16px;margin:0 0 12px;text-align:right;color:#475569;"]قائمة الأساتذة والأكواد (🔄 تصفير | ⛔ إيقاف | 🗑️ حذف):[/h3]' + codesListHtml + '[/div]' +
         '[/form][/div][/body][/html]'
       );
 
@@ -268,7 +260,6 @@ const worker = {
         });
       }
     } catch (e) {}
-
     const todayStr = new Date().toISOString().split("T")[0];
     let loginError = "";
     if (request.method === "POST" && url.pathname === "/activate-device") {
@@ -400,4 +391,3 @@ const worker = {
 };
 
 export default worker;
-
