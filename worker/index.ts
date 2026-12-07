@@ -155,6 +155,7 @@ const worker = {
       );
       return new Response(ownerPage, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
+
     if (url.pathname === "/admin") {
       try {
         const adminLockRow = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'admin_panel_status'").first<{ value: string }>();
@@ -209,7 +210,6 @@ const worker = {
           alertMsg = h('[div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:bold;"]🗑️ تم حذف الكود (' + targetCode + ')[/div]');
         }
       }
-
       let currentStatus = "مفعّلة 🟢";
       let statusColor = "#16a34a";
       let unusedCount = 0;
@@ -255,7 +255,6 @@ const worker = {
       );
       return new Response(adminPage, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
-    // فحص إيقاف الموقع العام
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
       if (row?.value === "off") {
@@ -263,7 +262,6 @@ const worker = {
       }
     } catch (e) {}
 
-    // مسار تفعيل الجهاز بالكود
     if (url.pathname === "/activate-device" && request.method === "POST") {
       const formData = await request.formData();
       const teacherName = formData.get("teacher_name")?.toString().trim() || "";
@@ -287,7 +285,6 @@ const worker = {
       });
     }
 
-    // التحقق من صلاحية دخول الجهاز للأرشفة
     const token = getCookie(request, "device_token");
     let isAuthorized = false;
     if (token) {
@@ -302,8 +299,7 @@ const worker = {
       const loginError = url.searchParams.get("err") ? h('[div style="background:#fee2e2;color:#dc2626;padding:10px;border-radius:10px;margin-bottom:12px;font-weight:bold;"]❌ الكود غير صحيح أو مستخدم أو منتهي الصلاحية[/div]') : "";
       const waUrl = "whatsapp://send?phone=" + INTL_NUM + "&text=" + encodeURIComponent("السلام عليكم، أرجو تزويدي بكود تفعيل نظام الأرشفة الإلكترونية");
       const lockPage = h(
-        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]الدخول للأرشفة[/title]' +
-        '[link rel="manifest" href="/manifest.json"][meta name="theme-color" content="#0f172a"]' +
+        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]الدخول للأرشفة[/title][link rel="manifest" href="/manifest.json"][meta name="theme-color" content="#0f172a"]' +
         '[style]*{box-sizing:border-box;}body{font-family:"Cairo",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:radial-gradient(circle at top,#1e3a8a,#090d16);color:#f8fafc;padding:20px;}.box{background:rgba(30,41,59,0.85);backdrop-filter:blur(16px);padding:32px 22px;border-radius:24px;box-shadow:0 20px 40px rgba(0,0,0,0.4);max-width:400px;width:100%;border:1px solid rgba(255,255,255,0.12);text-align:center;}input{width:100%;padding:14px;border:1.5px solid #475569;background:#0f172a;color:white;border-radius:12px;font-size:16px;text-align:center;margin-bottom:12px;}button{width:100%;padding:15px;border:none;border-radius:12px;font-size:17px;font-weight:bold;color:white;background:linear-gradient(135deg,#2563eb,#1d4ed8);cursor:pointer;margin-bottom:14px;}.wa-btn{display:block;padding:12px;background:#16a34a;color:white;text-decoration:none;border-radius:12px;font-weight:bold;margin-top:8px;}[/style]' +
         CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="box"][div style="font-size:50px;"]🗂️🔐[/div][h1 style="font-size:22px;margin:8px 0;"]الدخول لنظام الأرشفة[/h1][p style="color:#94a3b8;font-size:14px;margin-bottom:16px;"]أدخل اسمك وكود التفعيل الصادر من الإدارة:[/p]' + loginError +
         '[form method="POST" action="/activate-device"][input type="text" name="teacher_name" placeholder="الاسم الكامل للموظف" required][input type="text" name="access_code" placeholder="كود التفعيل (مثال: AR-123456)" style="text-transform:uppercase;letter-spacing:2px;font-weight:bold;" required][button type="submit"]تفعيل والدخول للأرشفة[/button][/form]' +
@@ -311,360 +307,111 @@ const worker = {
       );
       return new Response(lockPage, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      const archiveHtml = h(
+        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"]' +
+        '[title]نظام الأرشفة الإلكترونية الذكي | code 12[/title]' +
+        '[link rel="manifest" href="/manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' +
+        '[script src="https://tailwindcss.com"][/script]' +
+        '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]' +
+        '[style]' +
+        '*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}' +
+        'body{font-family:"Cairo",system-ui,sans-serif;min-height:100vh;background-color:#070b19;background-image:radial-gradient(at 0% 0%,rgba(37,99,235,0.28) 0px,transparent 50%),radial-gradient(at 100% 0%,rgba(124,58,237,0.25) 0px,transparent 50%),radial-gradient(at 50% 100%,rgba(14,165,233,0.2) 0px,transparent 55%);background-attachment:fixed;color:#f8fafc;padding-bottom:3rem;}' +
+        '.glass-nav{background:rgba(15,23,42,0.78);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.1);box-shadow:0 8px 32px rgba(0,0,0,0.35);position:sticky;top:56px;z-index:90;}' +
+        '.logo-box{width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 15px rgba(37,99,235,0.45);}' +
+        '.install-btn{background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13px;font-weight:800;padding:8px 14px;border-radius:50px;border:1px solid rgba(255,255,255,0.25);box-shadow:0 4px 15px rgba(16,185,129,0.4);cursor:pointer;align-items:center;gap:6px;}' +
+        '.glass-card{background:rgba(30,41,59,0.65);backdrop-filter:blur(18px);border-radius:22px;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 35px rgba(0,0,0,0.3);}' +
+        'label{display:block;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:6px;}' +
+        'input[type="text"],input[type="date"],select{width:100%;height:46px;padding:0 14px;border:1.5px solid rgba(255,255,255,0.15);border-radius:13px;font-family:inherit;font-size:14px;color:#fff;background-color:rgba(15,23,42,0.75);}' +
+        'input:focus,select:focus{outline:none;border-color:#38bdf8;background-color:rgba(15,23,42,0.95);}' +
+        'input[type="file"]{width:100%;padding:12px;background-color:rgba(37,99,235,0.12);border:1.5px dashed #38bdf8;border-radius:13px;font-size:13px;color:#bae6fd;cursor:pointer;}' +
+        'input[type="file"]::file-selector-button{background:linear-gradient(135deg,#2563eb,#3b82f6);color:white;border:none;padding:7px 14px;border-radius:9px;font-weight:700;margin-left:10px;cursor:pointer;}' +
+        '.primary-btn{width:100%;height:50px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:800;border:1px solid rgba(255,255,255,0.2);border-radius:14px;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,0.35);}' +
+        '.search-btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:800;padding:0 22px;height:46px;border-radius:13px;border:1px solid rgba(255,255,255,0.2);cursor:pointer;white-space:nowrap;}' +
+        '#documentsList > div{background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:16px;}' +
+        '#documentsList h3{color:#fff !important;}' +
+        '@media(max-width:480px){.glass-nav{top:52px;}}' +
+        '[/style]' + CODE12_HEAD_ASSETS + '[/head]' +
+        '[body]' + CODE12_TOP_BAR +
+        '[nav class="glass-nav"][div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center gap-2"][div class="flex items-center gap-3"][div class="logo-box"]🗂️[/div][div][h1 class="text-lg sm:text-xl font-black text-white"]الأرشفة الإلكترونية الذكية[/h1][p class="text-[11px] text-sky-300 font-semibold"]إدارة وحفظ الوثائق السحابية[/p][/div][/div][div class="flex items-center gap-2"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت التطبيق[/button][span class="hidden sm:inline-block text-xs bg-sky-500/20 border border-sky-400/40 text-sky-200 px-3 py-1.5 rounded-full font-bold"]نسخة الويب والموبايل[/span][/div][/div][/nav]'
+      );
+      const archiveBodyAndScript = h(
+        '[main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6"]' +
+        '[section class="glass-card p-6 h-fit"][h2 class="text-lg font-extrabold text-white mb-4 border-b border-white/10 pb-3"]📥 أرشفة وثيقة جديدة[/h2]' +
+        '[form id="archiveForm" class="space-y-4"]' +
+        '[div][label]عنوان الوثيقة / الموضوع *[/label][input type="text" id="docTitle" required placeholder="مثال: كتاب رسمي بخصوص الصيانة"][/div]' +
+        '[div class="grid grid-cols-2 gap-3"][div][label]رقم الصادر/الوارد *[/label][input type="text" id="docRef" required placeholder="مثال: 1045/أ"][/div][div][label]تاريخ الوثيقة *[/label][input type="date" id="docDate" required][/div][/div]' +
+        '[div][label]القسم / الإدارة *[/label][select id="docDept"][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][/div]' +
+        '[div][label]الملف (PDF أو صورة من الكاميرا) *[/label][input type="file" id="docFile" accept="image/*,.pdf" capture="environment" required][p class="text-xs text-slate-400 mt-1"]على الموبايل: يمكنك التصوير مباشرة بالكاميرا أو اختيار ملف.[/p][/div]' +
+        '[button type="submit" class="primary-btn"]💾 حفظ في الأرشيف السحابي[/button]' +
+        '[/form][/section]' +
+        '[section class="lg:col-span-2 space-y-5"]' +
+        '[div class="glass-card p-4 flex flex-col sm:flex-row gap-3"][input type="text" id="searchInput" placeholder="اكتب عنوان أو رقم الوثيقة ثم اضغط موافق..." class="flex-1"][select id="filterDept" class="sm:w-48"][option value=""]كل الأقسام[/option][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][button type="button" id="searchBtn" class="search-btn"]🔍 موافق[/button][/div]' +
+        '[div class="glass-card p-6"][div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3"][h2 class="text-lg font-extrabold text-white"]📚 الوثائق المؤرشفة[/h2][span id="docCount" class="bg-sky-500/20 border border-sky-400/40 text-sky-300 px-3 py-1 rounded-full text-xs font-extrabold"]0 وثيقة[/span][/div][div id="documentsList" class="space-y-3"][/div][/div]' +
+        '[/section][/main]' +
+        '[script]let deferredPrompt;const installBtn=document.getElementById("installAppBtn");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferredPrompt=e;installBtn.style.display="inline-flex";});installBtn.addEventListener("click",async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==="accepted")installBtn.style.display="none";deferredPrompt=null;});[/script]' +
+        '[script type="module" src="/app.js"][/script][/body][/html]'
+      );
 
+      return new Response(archiveHtml + archiveBodyAndScript, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
     let binding = ctx.props?.CONNECTORS;
+    if (import.meta.env.DEV && !binding && env.CONNECTORS) {
+      const preview = env.CONNECTORS;
+      const expiresAt = Date.now() + 60_000;
+      binding = {
+        async getContext() {
+          if (Date.now() >= expiresAt) return { status: "request_context_expired" };
+          return preview.getContext?.() ?? { status: "binding_unavailable" };
+        },
+        async invoke(connectorId, actionName, args) {
+          if (Date.now() >= expiresAt) {
+            return { status: "request_context_expired", message: "This request has expired. Please try again." };
+          }
+          return preview.invoke(connectorId, actionName, args);
+        },
+      };
+    }
+
     const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+
     const contentType = response.headers.get("content-type") || "";
     if (contentType.includes("text/html")) {
       let html = await response.text();
       const headAssets = h(CODE12_HEAD_ASSETS);
       const topBar = h(CODE12_TOP_BAR).replace(/"/g, '\\"');
-      const injectScript = `<script>(function(){function addC12(){if(!document.querySelector('.c12-banner')){var d=document.createElement('div');d.innerHTML="${topBar}";document.documentElement.appendChild(d.firstChild);}}addC12();setInterval(addC12,1000);})();</script>`;
-      if (html.includes("</head>")) html = html.replace("</head>", headAssets + injectScript + "</head>");
+
+      const injectScript = `<script>
+        (function(){
+          function addC12(){
+            if(!document.querySelector('.c12-banner')){
+              var div = document.createElement('div');
+              div.innerHTML = "${topBar}";
+              document.documentElement.appendChild(div.firstChild);
+            }
+          }
+          addC12();
+          setInterval(addC12, 1000);
+        })();
+      </script>`;
+
+      if (html.includes("</head>")) {
+        html = html.replace("</head>", headAssets + injectScript + "</head>");
+      }
+
       const newHeaders = new Headers(response.headers);
       newHeaders.delete("content-length");
-      return new Response(html, { status: response.status, statusText: response.statusText, headers: newHeaders });
+      return new Response(html, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: newHeaders,
+      });
     }
+
     return response;
   },
 };
+
 export default worker;
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <title>نظام الأرشفة الإلكترونية الذكي | code 12</title>
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#0f172a">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link href="https://googleapis.com" rel="stylesheet">
-    <script>
-        const s = document.createElement('script');
-        s.src = "https://tailwindcss.com";
-        document.head.appendChild(s);
-        if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("/panel-sw.js");
-        }
-    </script>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-    <nav class="glass-nav">
-        <div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center gap-2">
-            <div class="flex items-center gap-3">
-                <div class="logo-box">🗂️</div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-black text-white tracking-tight">الأرشفة الإلكترونية الذكية</h1>
-                    <p class="text-[11px] text-sky-300 font-semibold">إدارة وحفظ الوثائق السحابية</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" id="installAppBtn" style="display:none;" class="install-btn">
-                    📲 تثبيت التطبيق
-                </button>
-                <span class="hidden sm:inline-block text-xs bg-sky-500/20 border border-sky-400/40 text-sky-200 px-3 py-1.5 rounded-full font-bold">
-                    نسخة الويب والموبايل
-                </span>
-            </div>
-        </div>
-    </nav>
-
-    <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section class="glass-card p-6 h-fit">
-            <h2 class="section-heading">📥 أرشفة وثيقة جديدة</h2>
-            <form id="archiveForm" class="space-y-4">
-                <div>
-                    <label>عنوان الوثيقة / الموضوع *</label>
-                    <input type="text" id="docTitle" required placeholder="مثال: كتاب رسمي بخصوص الصيانة">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label>رقم الصادر/الوارد *</label>
-                        <input type="text" id="docRef" required placeholder="مثال: 1045/أ">
-                    </div>
-                    <div>
-                        <label>تاريخ الوثيقة *</label>
-                        <input type="date" id="docDate" required>
-                    </div>
-                </div>
-                <div>
-                    <label>القسم / الإدارة *</label>
-                    <select id="docDept">
-                        <option value="الإدارة العامة">الإدارة العامة</option>
-                        <option value="الموارد البشرية">الموارد البشرية</option>
-                        <option value="الحسابات والمالية">الحسابات والمالية</option>
-                        <option value="الشؤون القانونية">الشؤون القانونية</option>
-                        <option value="تقنية المعلومات">تقنية المعلومات</option>
-                    </select>
-                </div>
-                <div>
-                    <label>الملف (PDF أو صورة من الكاميرا) *</label>
-                    <input type="file" id="docFile" accept="image/*,.pdf" capture="environment" required>
-                    <p class="text-xs text-slate-400 mt-1">على الموبايل: يمكنك التصوير مباشرة بالكاميرا أو اختيار ملف.</p>
-                </div>
-                <button type="submit" class="primary-submit-btn">💾 حفظ في الأرشيف السحابي</button>
-            </form>
-        </section>
-
-        <section class="lg:col-span-2 space-y-5">
-            <div class="glass-card p-4 flex flex-col sm:flex-row gap-3">
-                <input type="text" id="searchInput" placeholder="اكتب عنوان أو رقم الوثيقة ثم اضغط موافق..." class="flex-1">
-                <select id="filterDept" class="sm:w-48">
-                    <option value="">كل الأقسام</option>
-                    <option value="الإدارة العامة">الإدارة العامة</option>
-                    <option value="الموارد البشرية">الموارد البشرية</option>
-                    <option value="الحسابات والمالية">الحسابات والمالية</option>
-                    <option value="الشؤون القانونية">الشؤون القانونية</option>
-                    <option value="تقنية المعلومات">تقنية المعلومات</option>
-                </select>
-                <button type="button" id="searchBtn" class="search-action-btn">🔍 موافق</button>
-            </div>
-
-            <div class="glass-card p-6">
-                <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3">
-                    <h2 class="text-lg font-extrabold text-white">📚 الوثائق المؤرشفة</h2>
-                    <span id="docCount" class="count-badge">0 وثيقة</span>
-                </div>
-                <div id="documentsList" class="space-y-3"></div>
-            </div>
-        </section>
-    </main>
-
-    <script>
-        let deferredPrompt;
-        const installBtn = document.getElementById('installAppBtn');
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            installBtn.style.display = 'inline-flex';
-        });
-        installBtn.addEventListener('click', async () => {
-            if (!deferredPrompt) return;
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            if (outcome === 'accepted') installBtn.style.display = 'none';
-            deferredPrompt = null;
-        });
-    </script>
-    <script type="module" src="app.js"></script>
-</body>
-</html>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-}
-
-body {
-    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
-    background-color: #070b19;
-    background-image: 
-        radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.28) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(124, 58, 237, 0.25) 0px, transparent 50%),
-        radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.2) 0px, transparent 55%);
-    background-attachment: fixed;
-    color: #f8fafc;
-    line-height: 1.6;
-    padding-bottom: 3rem;
-}
-
-/* الشريط العلوي الزجاجي */
-.glass-nav {
-    background: rgba(15, 23, 42, 0.78);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-    position: sticky;
-    top: 56px;
-    z-index: 90;
-}
-
-.logo-box {
-    width: 44px;
-    height: 44px;
-    background: linear-gradient(135deg, #2563eb, #7c3aed);
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45);
-}
-
-.install-btn {
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #ffffff;
-    font-size: 0.82rem;
-    font-weight: 800;
-    padding: 8px 14px;
-    border-radius: 50px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
-    cursor: pointer;
-    align-items: center;
-    gap: 6px;
-    transition: transform 0.2s;
-}
-
-.install-btn:active {
-    transform: scale(0.95);
-}
-
-/* البطاقات الزجاجية */
-.glass-card {
-    background: rgba(30, 41, 59, 0.65);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
-}
-
-.section-heading {
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: #ffffff;
-    margin-bottom: 1.2rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-label {
-    display: block;
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: #cbd5e1;
-    margin-bottom: 0.4rem;
-}
-
-input[type="text"],
-input[type="date"],
-select {
-    width: 100%;
-    height: 46px;
-    padding: 0 0.9rem;
-    border: 1.5px solid rgba(255, 255, 255, 0.15);
-    border-radius: 13px;
-    font-family: inherit;
-    font-size: 0.92rem;
-    color: #ffffff;
-    background-color: rgba(15, 23, 42, 0.75);
-    transition: all 0.2s ease;
-}
-
-input::placeholder {
-    color: #64748b;
-}
-
-input:focus,
-select:focus {
-    outline: none;
-    border-color: #38bdf8;
-    background-color: rgba(15, 23, 42, 0.95);
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
-}
-
-input[type="file"] {
-    width: 100%;
-    padding: 0.75rem;
-    background-color: rgba(37, 99, 235, 0.12);
-    border: 1.5px dashed #38bdf8;
-    border-radius: 13px;
-    font-size: 0.85rem;
-    color: #bae6fd;
-    cursor: pointer;
-}
-
-input[type="file"]::file-selector-button {
-    background: linear-gradient(135deg, #2563eb, #3b82f6);
-    color: white;
-    border: none;
-    padding: 0.45rem 0.95rem;
-    border-radius: 9px;
-    font-weight: 700;
-    margin-left: 10px;
-    cursor: pointer;
-}
-.primary-submit-btn {
-    width: 100%;
-    height: 50px;
-    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 800;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 14px;
-    cursor: pointer;
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.primary-submit-btn:active {
-    transform: scale(0.98);
-}
-
-.search-action-btn {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
-    color: #ffffff;
-    font-weight: 800;
-    padding: 0 1.4rem;
-    height: 46px;
-    border-radius: 13px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.count-badge {
-    background: rgba(56, 189, 248, 0.2);
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    color: #7dd3fc;
-    padding: 4px 12px;
-    border-radius: 50px;
-    font-size: 0.8rem;
-    font-weight: 800;
-}
-
-/* بطاقات الوثائق المؤرشفة */
-#documentsList > div {
-    background: rgba(15, 23, 42, 0.75);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    padding: 1.15rem;
-    transition: all 0.2s ease;
-}
-
-#documentsList > div:hover {
-    background: rgba(30, 41, 59, 0.95);
-    border-color: rgba(56, 189, 248, 0.45);
-    transform: translateY(-2px);
-}
-
-#documentsList h3 {
-    color: #ffffff !important;
-    font-size: 1.05rem;
-    margin-top: 0.5rem;
-}
-
-#documentsList span.bg-blue-100 {
-    background-color: rgba(59, 130, 246, 0.25) !important;
-    color: #93c5fd !important;
-    border: 1px solid rgba(59, 130, 246, 0.4);
-}
-
-#documentsList span.text-gray-500 {
-    color: #94a3b8 !important;
-}
-
-@media (max-width: 480px) {
-    .glass-nav {
-        top: 52px;
-    }
-}
