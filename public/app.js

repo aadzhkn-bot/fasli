@@ -1,0 +1,175 @@
+import { db } from './firebase-config.js';
+const host = "www." + "gstatic.com";
+const path = "/firebasejs/10.12.2/";
+const { collection, addDoc, getDocs, deleteDoc, doc, query, orderBy } = await import("https://" + host + path + "firebase-firestore.js");
+
+const form = document.getElementById('archiveForm');
+const listContainer = document.getElementById('documentsList');
+const searchInput = document.getElementById('searchInput');
+const filterDept = document.getElementById('filterDept');
+const searchBtn = document.getElementById('searchBtn');
+const docCount = document.getElementById('docCount');
+const submitBtn = form.querySelector('button[type="submit"]');
+
+let allArchives = [];
+let hasSearched = false;
+
+const c1 = "https://cloudflare.com";
+const l = document.createElement('link');
+l.rel = 'stylesheet';
+l.href = c1 + 'cropperjs/1.6.1/cropper.min.css';
+document.head.appendChild(l);
+
+const s1 = document.createElement('script');
+s1.src = c1 + 'cropperjs/1.6.1/cropper.min.js';
+document.head.appendChild(s1);
+
+const s2 = document.createElement('script');
+s2.src = c1 + 'html5-qrcode/2.3.8/html5-qrcode.min.js';
+document.head.appendChild(s2);
+
+const scanQrBtn = document.createElement('button');
+scanQrBtn.type = 'button';
+scanQrBtn.innerHTML = '📷 مسح QR';
+scanQrBtn.style.cssText = "background-color:#0f766e;color:white;font-weight:bold;padding:10px 16px;border-radius:12px;cursor:pointer;white-space:nowrap;";
+searchBtn.parentNode.appendChild(scanQrBtn);
+const modal = document.createElement('div');
+modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;display:none;flex-direction:column;padding:15px;";
+modal.innerHTML = `<div style="color:white;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:15px;">حدد حواف الورقة فقط</b><label style="font-size:13px;"><input type="checkbox" id="autoWhite" checked> تبييض كـ PDF</label></div><div style="flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#111;"><img id="cropImg" style="max-width:100%;max-height:100%;display:block;"></div><div style="display:flex;gap:8px;margin-top:12px;"><button type="button" id="rotBtn" style="background:#4b5563;color:white;padding:12px;border-radius:8px;font-weight:bold;">تدوير</button><button type="button" id="canBtn" style="background:#dc2626;color:white;padding:12px;border-radius:8px;font-weight:bold;">إلغاء</button><button type="button" id="okBtn" style="flex:1;background:#16a34a;color:white;padding:12px;border-radius:8px;font-weight:bold;">قص وحفظ الآن</button></div>`;
+document.body.appendChild(modal);
+
+const qrModal = document.createElement('div');
+qrModal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:none;align-items:center;justify-content:center;padding:15px;";
+qrModal.innerHTML = `<div style="background:white;padding:24px;border-radius:16px;text-align:center;max-width:340px;width:100%;color:#1e293b;"><h3 style="font-weight:bold;color:#1e3a8a;font-size:18px;margin-bottom:6px;">رمز QR الخاص بالكتاب</h3><p id="qrTitleLabel" style="font-size:13px;color:#4b5563;margin-bottom:12px;"></p><div style="border:2px dashed #cbd5e1;padding:12px;border-radius:12px;display:inline-block;background:white;"><img id="qrImageDisplay" style="width:180px;height:180px;margin:auto;display:block;" /><div id="qrRefLabel" style="font-weight:bold;font-size:14px;margin-top:6px;color:#000;"></div></div><div style="display:flex;gap:8px;margin-top:16px;"><button type="button" id="printQrBtn" style="flex:1;background:#1d4ed8;color:white;padding:10px;border-radius:8px;font-weight:bold;">🖨️ طباعة</button><button type="button" id="closeQrBtn" style="background:#e5e7eb;color:#1f2937;padding:10px 16px;border-radius:8px;font-weight:bold;">إغلاق</button></div></div>`;
+document.body.appendChild(qrModal);
+
+document.getElementById('closeQrBtn').onclick = () => { qrModal.style.display = 'none'; };
+document.getElementById('printQrBtn').onclick = () => {
+    const win = window.open('', '_blank');
+    win.document.write(`<html dir="rtl"><body style="text-align:center;font-family:sans-serif;padding-top:30px;"><div style="border:2px dashed #94a3b8;padding:15px;display:inline-block;border-radius:12px;"><div style="font-size:14px;margin-bottom:8px;">${document.getElementById('qrTitleLabel').textContent}</div><img src="${document.getElementById('qrImageDisplay').src}" style="width:200px;height:200px;display:block;margin:auto;" onload="window.print();" /><div style="font-weight:bold;font-size:16px;margin-top:8px;">${document.getElementById('qrRefLabel').textContent}</div></div></body></html>`);
+    win.document.close();
+};
+
+function showQrCode(refNumber, titleText) {
+    document.getElementById('qrImageDisplay').src = "https://qrserver.com" + encodeURIComponent(refNumber);
+    document.getElementById('qrTitleLabel').textContent = titleText;
+    document.getElementById('qrRefLabel').textContent = "رقم الكتاب: " + refNumber;
+    qrModal.style.display = 'flex';
+}
+const scannerModal = document.createElement('div');
+scannerModal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;padding:15px;";
+scannerModal.innerHTML = `<div style="background:white;padding:16px;border-radius:16px;width:100%;max-width:360px;text-align:center;color:#1e293b;"><h3 style="font-weight:bold;color:#0f766e;margin-bottom:10px;">وجّه الكاميرا نحو رمز QR</h3><div id="qrReaderBox" style="width:100%;border-radius:8px;overflow:hidden;"></div><button type="button" id="closeScannerBtn" style="margin-top:12px;width:100%;background:#dc2626;color:white;padding:10px;border-radius:8px;font-weight:bold;">إغلاق الكاميرا</button></div>`;
+document.body.appendChild(scannerModal);
+
+let html5QrScanner = null;
+scanQrBtn.onclick = () => {
+    scannerModal.style.display = 'flex';
+    html5QrScanner = new Html5Qrcode("qrReaderBox");
+    html5QrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, (decodedText) => {
+        html5QrScanner.stop().then(() => {
+            scannerModal.style.display = 'none';
+            searchInput.value = decodedText;
+            filterDept.value = "";
+            hasSearched = true;
+            renderArchives();
+        });
+    }).catch(err => { alert("تعذر فتح الكاميرا: " + err); scannerModal.style.display = 'none'; });
+};
+document.getElementById('closeScannerBtn').onclick = () => { if (html5QrScanner) html5QrScanner.stop().catch(() => {}); scannerModal.style.display = 'none'; };
+
+function processFile(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (e) => {
+            if (!file.type.startsWith('image/')) {
+                if (file.size > 750 * 1024) reject(new Error("حجم PDF أكبر من 750 كيلوبايت"));
+                else resolve(e.target.result);
+                return;
+            }
+            const cropImg = document.getElementById('cropImg');
+            cropImg.src = e.target.result;
+            modal.style.display = 'flex';
+            const cropper = new Cropper(cropImg, { viewMode: 1, autoCropArea: 0.85, responsive: true });
+            document.getElementById('rotBtn').onclick = () => cropper.rotate(90);
+            document.getElementById('canBtn').onclick = () => { cropper.destroy(); modal.style.display = 'none'; reject(new Error("تم الإلغاء")); };
+            document.getElementById('okBtn').onclick = () => {
+                const rawCanvas = cropper.getCroppedCanvas({ maxWidth: 1200 });
+                const finalCanvas = document.createElement('canvas');
+                finalCanvas.width = rawCanvas.width;
+                finalCanvas.height = rawCanvas.height;
+                const ctx = finalCanvas.getContext('2d');
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+                if (document.getElementById('autoWhite').checked) ctx.filter = 'contrast(1.30) brightness(1.08) saturate(1.1)';
+                ctx.drawImage(rawCanvas, 0, 0);
+                cropper.destroy();
+                modal.style.display = 'none';
+                resolve(finalCanvas.toDataURL('image/jpeg', 0.78));
+            };
+        };
+        reader.onerror = (err) => reject(err);
+    });
+}
+
+async function fetchArchives() {
+    try {
+        const q = query(collection(db, "archives"), orderBy("createdAt", "desc"));
+        const querySnapshot = await getDocs(q);
+        allArchives = [];
+        querySnapshot.forEach((docSnap) => allArchives.push({ id: docSnap.id, ...docSnap.data() }));
+        renderArchives();
+    } catch (error) {
+        listContainer.innerHTML = `<p class="text-center text-red-400 py-8">حدث خطأ في الاتصال: ${error.message}</p>`;
+    }
+}
+
+function renderArchives() {
+    const searchText = searchInput.value.trim().toLowerCase();
+    const dept = filterDept.value;
+    if (!hasSearched || (searchText === "" && dept === "")) {
+        docCount.textContent = `${allArchives.length} وثيقة`;
+        listContainer.innerHTML = `<p class="text-center text-slate-400 py-8">الوثائق مخفية للخصوصية. اكتب العنوان أو الرقم واضغط "موافق" أو امسح رمز QR لعرضها.</p>`;
+        return;
+    }
+    const filtered = allArchives.filter(item => (item.title.toLowerCase().includes(searchText) || item.ref.toLowerCase().includes(searchText)) && (dept === "" || item.dept === dept));
+    docCount.textContent = `${filtered.length} من أصل ${allArchives.length} وثيقة`;
+    listContainer.innerHTML = '';
+    if (filtered.length === 0) {
+        listContainer.innerHTML = `<p class="text-center text-slate-400 py-8">لا توجد وثائق مطابقة للبحث حالياً.</p>`;
+        return;
+    }
+    filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3';
+        card.innerHTML = `<div><div class="flex items-center gap-2 flex-wrap"><span class="bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-bold px-2.5 py-0.5 rounded">${item.dept}</span><span class="text-xs text-slate-400">رقم: <strong class="text-white">${item.ref}</strong></span><span class="text-xs text-slate-400">| ${item.date}</span></div><h3 class="font-bold text-white mt-1.5">${item.title}</h3></div><div class="flex flex-wrap gap-2 w-full sm:w-auto"><button data-id="${item.id}" class="view-btn flex-1 sm:flex-none bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">معاينة</button><button data-id="${item.id}" class="qr-btn flex-1 sm:flex-none bg-teal-600 text-white text-xs font-bold px-3 py-2 rounded-lg">رمز QR</button><button data-id="${item.id}" class="download-btn flex-1 sm:flex-none bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">تحميل</button><button data-id="${item.id}" class="print-btn flex-1 sm:flex-none bg-purple-600 text-white text-xs font-bold px-3 py-2 rounded-lg">طباعة</button><button data-id="${item.id}" class="delete-btn flex-1 sm:flex-none bg-red-500/20 text-red-300 border border-red-400/30 text-xs font-bold px-3 py-2 rounded-lg">حذف</button></div>`;
+        listContainer.appendChild(card);
+    });
+    document.querySelectorAll('.view-btn').forEach(b => b.onclick = () => { const i = allArchives.find(d => d.id === b.dataset.id); const w = window.open(); w.document.write(i.fileData.startsWith('data:application/pdf') ? `<iframe src="${i.fileData}" style="border:0;width:100%;height:100%;"></iframe>` : `<img src="${i.fileData}" style="max-width:100%;display:block;margin:auto;" />`); });
+    document.querySelectorAll('.qr-btn').forEach(b => b.onclick = () => { const i = allArchives.find(d => d.id === b.dataset.id); if (i) showQrCode(i.ref, i.title); });
+    document.querySelectorAll('.download-btn').forEach(b => b.onclick = () => { const i = allArchives.find(d => d.id === b.dataset.id); const a = document.createElement('a'); a.href = i.fileData; a.download = `${i.title}_${i.ref}.${i.fileData.startsWith('data:application/pdf') ? 'pdf' : 'jpg'}`; a.click(); });
+    document.querySelectorAll('.print-btn').forEach(b => b.onclick = () => { const i = allArchives.find(d => d.id === b.dataset.id); const w = window.open('', '_blank'); w.document.write(i.fileData.startsWith('data:application/pdf') ? `<iframe src="${i.fileData}" style="width:100%;height:100%;border:0;" onload="this.contentWindow.print();"></iframe>` : `<html><body style="margin:0;text-align:center;"><img src="${i.fileData}" style="width:100%;" onload="window.print();window.close();" /></body></html>`); w.document.close(); });
+    document.querySelectorAll('.delete-btn').forEach(b => b.onclick = async () => { if (confirm('حذف الوثيقة نهائياً؟')) { await deleteDoc(doc(db, "archives", b.dataset.id)); allArchives = allArchives.filter(x => x.id !== b.dataset.id); renderArchives(); } });
+}
+
+form.onsubmit = async (e) => {
+    e.preventDefault();
+    const file = document.getElementById('docFile').files[0];
+    if (!file) return;
+    submitBtn.disabled = true; submitBtn.textContent = "جاري المعالجة والحفظ...";
+    try {
+        const compressedData = await processFile(file);
+        const docTitleVal = document.getElementById('docTitle').value;
+        const docRefVal = document.getElementById('docRef').value;
+        const newDocData = { title: docTitleVal, ref: docRefVal, date: document.getElementById('docDate').value, dept: document.getElementById('docDept').value, fileData: compressedData, createdAt: Date.now() };
+        const docRef = await addDoc(collection(db, "archives"), newDocData);
+        allArchives.unshift({ id: docRef.id, ...newDocData });
+        form.reset(); hasSearched = false; searchInput.value = ''; filterDept.value = ''; renderArchives();
+        showQrCode(docRefVal, docTitleVal);
+    } catch (err) { if (err.message !== "تم الإلغاء") alert("تنبيه: " + err.message); }
+    finally { submitBtn.disabled = false; submitBtn.textContent = "💾 حفظ في الأرشيف السحابي"; }
+};
+
+searchBtn.onclick = () => { if (searchInput.value.trim() === "" && filterDept.value === "") { alert("يرجى كتابة العنوان أو الرقم أولاً."); hasSearched = false; } else { hasSearched = true; } renderArchives(); };
+searchInput.oninput = () => { if (searchInput.value.trim() === "" && filterDept.value === "") { hasSearched = false; renderArchives(); } };
+fetchArchives();
