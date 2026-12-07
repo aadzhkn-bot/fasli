@@ -17,41 +17,24 @@ const WA_AD_LINK = "whatsapp://send?phone=" + INTL_NUM + "&text=" + WA_AD_MSG;
 const SW_REGISTER_SCRIPT = '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]';
 const ADMIN_PWA_TAG = '[link rel="manifest" href="/admin-manifest.json"][meta name="theme-color" content="#2563eb"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
 const OWNER_PWA_TAG = '[link rel="manifest" href="/owner-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
-
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
   '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;height:56px;background:linear-gradient(90deg,#070b19 0%,#17153b 35%,#2e1065 65%,#070b19 100%);color:#ffffff;font-family:"Cairo",system-ui,sans-serif;border-bottom:2.5px solid #fbbf24;box-shadow:0 6px 28px rgba(251,191,36,0.32);display:flex;align-items:center;overflow:hidden;direction:ltr;}' +
-  '.c12-banner::before{content:"";position:absolute;top:0;left:-100%;width:55%;height:100%;background:linear-gradient(90deg,transparent,rgba(251,191,36,0.22),transparent);animation:c12-shimmer 2.8s infinite linear;z-index:2;pointer-events:none;}' +
-  '@keyframes c12-shimmer{0%{left:-100%;}100%{left:200%;}}' +
   '.c12-marquee{display:flex;width:max-content;direction:ltr;animation:c12-scroll 22s linear infinite;align-items:center;}' +
-  '.c12-banner:hover .c12-marquee,.c12-banner:active .c12-marquee{animation-play-state:paused;}' +
   '@keyframes c12-scroll{0%{transform:translateX(-50%);}100%{transform:translateX(0%);}}' +
   '.c12-item{display:inline-flex;align-items:center;gap:11px;padding:0 30px;white-space:nowrap;direction:rtl;}' +
-  '.c12-badge{background:rgba(251,191,36,0.16);border:1.5px solid #fbbf24;color:#fbbf24;padding:3px 9px;border-radius:8px;font-family:monospace;font-size:14px;font-weight:900;box-shadow:0 0 12px rgba(251,191,36,0.5);}' +
-  '.c12-text{font-size:16.5px;font-weight:800;color:#f8fafc;letter-spacing:0.3px;}' +
-  '.c12-brand{font-size:18px;font-weight:900;background:linear-gradient(90deg,#fde047,#38bdf8,#f472b6,#fde047);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:c12-shine 2.5s linear infinite;padding:0 4px;}' +
-  '@keyframes c12-shine{to{background-position:200% center;}}' +
-  '.c12-cta-wa{background:linear-gradient(135deg,#059669,#10b981);color:#fff !important;text-decoration:none;font-size:13px;font-weight:900;padding:5px 13px;border-radius:50px;box-shadow:0 3px 12px rgba(16,185,129,0.55);border:1px solid rgba(255,255,255,0.25);display:inline-flex;align-items:center;gap:4px;}' +
-  '.c12-cta-tel{background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff !important;text-decoration:none;font-size:13px;font-weight:900;padding:5px 13px;border-radius:50px;box-shadow:0 3px 12px rgba(245,158,11,0.55);border:1px solid rgba(255,255,255,0.25);direction:ltr;display:inline-flex;align-items:center;gap:4px;}' +
+  '.c12-badge{background:rgba(251,191,36,0.16);border:1.5px solid #fbbf24;color:#fbbf24;padding:3px 9px;border-radius:8px;font-family:monospace;font-size:14px;font-weight:900;}' +
+  '.c12-text{font-size:16px;font-weight:800;color:#f8fafc;}' +
+  '.c12-brand{font-size:17px;font-weight:900;color:#fde047;padding:0 4px;}' +
+  '.c12-cta-wa{background:#059669;color:#fff !important;text-decoration:none;font-size:13px;font-weight:900;padding:5px 13px;border-radius:50px;}' +
+  '.c12-cta-tel{background:#d97706;color:#fff !important;text-decoration:none;font-size:13px;font-weight:900;padding:5px 13px;border-radius:50px;direction:ltr;}' +
   'body{padding-top:60px !important;}' +
-  '@media(max-width:480px){.c12-banner{height:52px;}.c12-text{font-size:14.5px;}.c12-brand{font-size:16px;}.c12-cta-wa,.c12-cta-tel{font-size:11.5px;padding:3px 10px;}body{padding-top:56px !important;}}' +
+  '@media(max-width:480px){.c12-banner{height:52px;}body{padding-top:56px !important;}}' +
   '[/style]';
 
-const CODE12_SINGLE_ITEM =
-  '[div class="c12-item"]' +
-  '[span class="c12-badge"]&lt;/&gt;[/span]' +
-  '[span class="c12-text"]تم تصميم وتطوير الموقع بواسطة [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span]' +
-  '[a href="' + WA_AD_LINK + '" class="c12-cta-wa"]💬 واتساب[/a]' +
-  '[a href="tel:' + LOCAL_NUM + '" class="c12-cta-tel"]📞 ' + LOCAL_NUM + '[/a]' +
-  '[/div]';
-
-const CODE12_TOP_BAR =
-  '[div class="c12-banner"]' +
-  '[div class="c12-marquee"]' +
-  CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM +
-  '[/div]' +
-  '[/div]';
+const CODE12_SINGLE_ITEM = '[div class="c12-item"][span class="c12-badge"]&lt;/&gt;[/span][span class="c12-text"]تصميم وتطوير [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span][a href="' + WA_AD_LINK + '" class="c12-cta-wa"]💬 واتساب[/a][a href="tel:' + LOCAL_NUM + '" class="c12-cta-tel"]📞 ' + LOCAL_NUM + '[/a][/div]';
+const CODE12_TOP_BAR = '[div class="c12-banner"][div class="c12-marquee"]' + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + '[/div][/div]';
 function getCookie(request: Request, name: string): string | null {
   const cookieHeader = request.headers.get("Cookie");
   if (!cookieHeader) return null;
@@ -67,53 +50,22 @@ const worker = {
     const url = new URL(request.url);
 
     if (url.pathname === "/panel-sw.js") {
-      return new Response("self.addEventListener('fetch', function(e) {});", {
-        headers: { "Content-Type": "application/javascript; charset=utf-8" }
-      });
+      return new Response("self.addEventListener('fetch', function(e) {});", { headers: { "Content-Type": "application/javascript; charset=utf-8" } });
     }
 
     if (url.pathname === "/archive-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#1e3a8a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#38bdf8">🗂️</text></svg>');
-      return new Response(JSON.stringify({
-        id: "/smart-archive-code12",
-        name: "نظام الأرشفة الإلكترونية الذكي",
-        short_name: "الأرشفة الذكية",
-        start_url: "/archive",
-        scope: "/archive",
-        display: "standalone",
-        background_color: "#090d16",
-        theme_color: "#0f172a",
-        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
-      }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+      return new Response(JSON.stringify({ id: "/smart-archive-code12", name: "نظام الأرشفة الإلكترونية", short_name: "الأرشفة", start_url: "/archive", scope: "/archive", display: "standalone", background_color: "#0f172a", theme_color: "#0f172a", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
+
     if (url.pathname === "/admin-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e40af"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">⚙️</text></svg>');
-      return new Response(JSON.stringify({
-        id: "/admin-app-code12",
-        name: "إدارة فصلي والأرشفة - code 12",
-        short_name: "الإدارة",
-        start_url: "/admin",
-        scope: "/admin",
-        display: "standalone",
-        background_color: "#f1f5f9",
-        theme_color: "#2563eb",
-        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
-      }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+      return new Response(JSON.stringify({ id: "/admin-app-code12", name: "إدارة فصلي والأرشفة", short_name: "الإدارة", start_url: "/admin", scope: "/admin", display: "standalone", background_color: "#f1f5f9", theme_color: "#2563eb", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
 
     if (url.pathname === "/owner-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#fbbf24">👑</text></svg>');
-      return new Response(JSON.stringify({
-        id: "/owner-app-code12",
-        name: "المالك الأعلى - code 12",
-        short_name: "المالك الأعلى",
-        start_url: "/owner",
-        scope: "/owner",
-        display: "standalone",
-        background_color: "#0f172a",
-        theme_color: "#0f172a",
-        icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
-      }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+      return new Response(JSON.stringify({ id: "/owner-app-code12", name: "المالك الأعلى", short_name: "المالك", start_url: "/owner", scope: "/owner", display: "standalone", background_color: "#0f172a", theme_color: "#0f172a", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
     if (url.pathname === "/owner") {
       let alertMsg = "";
@@ -310,50 +262,59 @@ const worker = {
       );
       return new Response(lockPage, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
+
     if (url.pathname === "/archive") {
       const archiveHtml = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"]' +
         '[title]نظام الأرشفة الإلكترونية الذكي | code 12[/title]' +
         '[link rel="manifest" href="/archive-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' +
-        '[script src="https://tailwindcss.com"][/script]' +
         '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]' +
         '[style]' +
         '*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}' +
-        'body{font-family:"Cairo",system-ui,sans-serif;min-height:100vh;background-color:#070b19;background-image:radial-gradient(at 0% 0%,rgba(37,99,235,0.28) 0px,transparent 50%),radial-gradient(at 100% 0%,rgba(124,58,237,0.25) 0px,transparent 50%),radial-gradient(at 50% 100%,rgba(14,165,233,0.2) 0px,transparent 55%);background-attachment:fixed;color:#f8fafc;padding-bottom:3rem;}' +
-        '.glass-nav{background:rgba(15,23,42,0.78);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.1);box-shadow:0 8px 32px rgba(0,0,0,0.35);position:sticky;top:56px;z-index:90;}' +
-        '.logo-box{width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 15px rgba(37,99,235,0.45);}' +
-        '.install-btn{background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13px;font-weight:800;padding:8px 14px;border-radius:50px;border:1px solid rgba(255,255,255,0.25);box-shadow:0 4px 15px rgba(16,185,129,0.4);cursor:pointer;align-items:center;gap:6px;}' +
-        '.glass-card{background:rgba(30,41,59,0.65);backdrop-filter:blur(18px);border-radius:22px;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 35px rgba(0,0,0,0.3);}' +
+        'body{font-family:"Cairo",system-ui,sans-serif;min-height:100vh;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%);color:#f8fafc;padding-bottom:40px;}' +
+        '.glass-nav{background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.12);padding:14px 16px;position:sticky;top:56px;z-index:90;}' +
+        '.nav-inner{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;}' +
+        '.logo-box{width:42px;height:42px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}' +
+        '.install-btn{background:#10b981;color:#fff;font-size:12px;font-weight:800;padding:7px 12px;border-radius:50px;border:none;cursor:pointer;}' +
+        '.fasli-btn{background:rgba(255,255,255,0.12);color:#fff;text-decoration:none;font-size:12px;font-weight:800;padding:7px 12px;border-radius:50px;}' +
+        'main{max-width:1100px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:1fr;gap:20px;}' +
+        '@media(min-width:900px){main{grid-template-columns:380px 1fr;align-items:start;}}' +
+        '.glass-card{background:rgba(30,41,59,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);margin-bottom:16px;}' +
+        '.sec-title{font-size:18px;font-weight:800;color:#fff;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;}' +
+        '.field-group{margin-bottom:14px;}' +
+        '.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}' +
         'label{display:block;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:6px;}' +
-        'input[type="text"],input[type="date"],select{width:100%;height:46px;padding:0 14px;border:1.5px solid rgba(255,255,255,0.15);border-radius:13px;font-family:inherit;font-size:14px;color:#fff;background-color:rgba(15,23,42,0.75);}' +
-        'input:focus,select:focus{outline:none;border-color:#38bdf8;background-color:rgba(15,23,42,0.95);}' +
-        'input[type="file"]{width:100%;padding:12px;background-color:rgba(37,99,235,0.12);border:1.5px dashed #38bdf8;border-radius:13px;font-size:13px;color:#bae6fd;cursor:pointer;}' +
-        'input[type="file"]::file-selector-button{background:linear-gradient(135deg,#2563eb,#3b82f6);color:white;border:none;padding:7px 14px;border-radius:9px;font-weight:700;margin-left:10px;cursor:pointer;}' +
-        '.primary-btn{width:100%;height:50px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:800;border:1px solid rgba(255,255,255,0.2);border-radius:14px;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,0.35);}' +
-        '.search-btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:800;padding:0 22px;height:46px;border-radius:13px;border:1px solid rgba(255,255,255,0.2);cursor:pointer;white-space:nowrap;}' +
-        '#documentsList > div{background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:16px;}' +
-        '#documentsList h3{color:#fff !important;}' +
+        'input[type="text"],input[type="date"],select{width:100%;height:46px;padding:0 14px;border:1.5px solid #475569;border-radius:12px;font-family:inherit;font-size:14px;color:#fff;background:#0f172a;}' +
+        'input[type="file"]{width:100%;padding:12px;background:rgba(37,99,235,0.15);border:1.5px dashed #38bdf8;border-radius:12px;font-size:13px;color:#bae6fd;}' +
+        'input[type="file"]::file-selector-button{background:#2563eb;color:white;border:none;padding:7px 14px;border-radius:8px;font-weight:700;margin-left:10px;}' +
+        '.primary-btn{width:100%;height:50px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:800;border:none;border-radius:14px;cursor:pointer;margin-top:6px;}' +
+        '.search-box{display:flex;flex-direction:column;gap:10px;}' +
+        '@media(min-width:640px){.search-box{flex-direction:row;}}' +
+        '.search-btn{height:46px;padding:0 20px;background:#0284c7;color:#fff;font-weight:800;border:none;border-radius:12px;cursor:pointer;white-space:nowrap;}' +
+        '.count-pill{background:rgba(56,189,248,0.2);color:#7dd3fc;padding:4px 12px;border-radius:50px;font-size:12px;}' +
+        '#documentsList > div{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;}' +
+        '#documentsList button{padding:8px 12px;border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:bold;cursor:pointer;margin-left:5px;margin-top:5px;}' +
+        '.view-btn{background:#059669;}.qr-btn{background:#0d9488;}.download-btn{background:#2563eb;}.print-btn{background:#7c3aed;}.delete-btn{background:#dc2626;}' +
         '@media(max-width:480px){.glass-nav{top:52px;}}' +
         '[/style]' + CODE12_HEAD_ASSETS + '[/head]' +
         '[body]' + CODE12_TOP_BAR +
-        '[nav class="glass-nav"][div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center gap-2"][div class="flex items-center gap-3"][div class="logo-box"]🗂️[/div][div][h1 class="text-lg sm:text-xl font-black text-white"]الأرشفة الإلكترونية الذكية[/h1][p class="text-[11px] text-sky-300 font-semibold"]إدارة وحفظ الوثائق السحابية[/p][/div][/div][div class="flex items-center gap-2"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت التطبيق[/button][a href="/" class="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-full font-bold"]🎓 فصلي[/a][/div][/div][/nav]'
+        '[nav class="glass-nav"][div class="nav-inner"][div style="display:flex;align-items:center;gap:10px;"][div class="logo-box"]🗂️[/div][div][h1 style="font-size:17px;font-weight:900;color:#fff;"]الأرشفة الإلكترونية الذكية[/h1][p style="font-size:11px;color:#38bdf8;"]إدارة وحفظ الوثائق السحابية[/p][/div][/div][div style="display:flex;align-items:center;gap:6px;"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت[/button][a href="/" class="fasli-btn"]🎓 فصلي[/a][/div][/div][/nav]'
       );
-
       const archiveBodyAndScript = h(
-        '[main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6"]' +
-        '[section class="glass-card p-6 h-fit"][h2 class="text-lg font-extrabold text-white mb-4 border-b border-white/10 pb-3"]📥 أرشفة وثيقة جديدة[/h2]' +
-        '[form id="archiveForm" class="space-y-4"]' +
-        '[div][label]عنوان الوثيقة / الموضوع *[/label][input type="text" id="docTitle" required placeholder="مثال: كتاب رسمي بخصوص الصيانة"][/div]' +
-        '[div class="grid grid-cols-2 gap-3"][div][label]رقم الصادر/الوارد *[/label][input type="text" id="docRef" required placeholder="مثال: 1045/أ"][/div][div][label]تاريخ الوثيقة *[/label][input type="date" id="docDate" required][/div][/div]' +
-        '[div][label]القسم / الإدارة *[/label][select id="docDept"][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][/div]' +
-        '[div][label]الملف (PDF أو صورة من الكاميرا) *[/label][input type="file" id="docFile" accept="image/*,.pdf" capture="environment" required][p class="text-xs text-slate-400 mt-1"]على الموبايل: يمكنك التصوير مباشرة بالكاميرا أو اختيار ملف.[/p][/div]' +
+        '[main]' +
+        '[section class="glass-card"][h2 class="sec-title"]📥 أرشفة وثيقة جديدة[/h2]' +
+        '[form id="archiveForm"]' +
+        '[div class="field-group"][label]عنوان الوثيقة / الموضوع *[/label][input type="text" id="docTitle" required placeholder="مثال: كتاب رسمي بخصوص الصيانة"][/div]' +
+        '[div class="row-2"][div][label]رقم الصادر/الوارد *[/label][input type="text" id="docRef" required placeholder="مثال: 1045/أ"][/div][div][label]تاريخ الوثيقة *[/label][input type="date" id="docDate" required][/div][/div]' +
+        '[div class="field-group"][label]القسم / الإدارة *[/label][select id="docDept"][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][/div]' +
+        '[div class="field-group"][label]الملف (PDF أو صورة من الكاميرا) *[/label][input type="file" id="docFile" accept="image/*,.pdf" capture="environment" required][p style="font-size:11px;color:#94a3b8;margin-top:5px;"]على الموبايل: يمكنك التصوير مباشرة بالكاميرا أو اختيار ملف.[/p][/div]' +
         '[button type="submit" class="primary-btn"]💾 حفظ في الأرشيف السحابي[/button]' +
         '[/form][/section]' +
-        '[section class="lg:col-span-2 space-y-5"]' +
-        '[div class="glass-card p-4 flex flex-col sm:flex-row gap-3"][input type="text" id="searchInput" placeholder="اكتب عنوان أو رقم الوثيقة ثم اضغط موافق..." class="flex-1"][select id="filterDept" class="sm:w-48"][option value=""]كل الأقسام[/option][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][button type="button" id="searchBtn" class="search-btn"]🔍 موافق[/button][/div]' +
-        '[div class="glass-card p-6"][div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3"][h2 class="text-lg font-extrabold text-white"]📚 الوثائق المؤرشفة[/h2][span id="docCount" class="bg-sky-500/20 border border-sky-400/40 text-sky-300 px-3 py-1 rounded-full text-xs font-extrabold"]0 وثيقة[/span][/div][div id="documentsList" class="space-y-3"][/div][/div]' +
+        '[section]' +
+        '[div class="glass-card"][div class="search-box"][input type="text" id="searchInput" placeholder="اكتب عنوان أو رقم الوثيقة ثم اضغط موافق..."][select id="filterDept"][option value=""]كل الأقسام[/option][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][button type="button" id="searchBtn" class="search-btn"]🔍 موافق[/button][/div][/div]' +
+        '[div class="glass-card"][h2 class="sec-title"][span]📚 الوثائق المؤرشفة[/span][span id="docCount" class="count-pill"]0 وثيقة[/span][/h2][div id="documentsList"][/div][/div]' +
         '[/section][/main]' +
-        '[script]let deferredPrompt;const installBtn=document.getElementById("installAppBtn");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferredPrompt=e;installBtn.style.display="inline-flex";});installBtn.addEventListener("click",async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==="accepted")installBtn.style.display="none";deferredPrompt=null;});[/script]' +
+        '[script]let deferredPrompt;const installBtn=document.getElementById("installAppBtn");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferredPrompt=e;installBtn.style.display="inline-block";});installBtn.addEventListener("click",async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==="accepted")installBtn.style.display="none";deferredPrompt=null;});[/script]' +
         '[script type="module" src="/app.js"][/script][/body][/html]'
       );
 
