@@ -72,14 +72,14 @@ const worker = {
       });
     }
 
-    if (url.pathname === "/manifest.json") {
+    if (url.pathname === "/archive-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#1e3a8a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#38bdf8">🗂️</text></svg>');
       return new Response(JSON.stringify({
         id: "/smart-archive-code12",
         name: "نظام الأرشفة الإلكترونية الذكي",
         short_name: "الأرشفة الذكية",
-        start_url: "/",
-        scope: "/",
+        start_url: "/archive",
+        scope: "/archive",
         display: "standalone",
         background_color: "#090d16",
         theme_color: "#0f172a",
@@ -90,8 +90,8 @@ const worker = {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e40af"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">⚙️</text></svg>');
       return new Response(JSON.stringify({
         id: "/admin-app-code12",
-        name: "إدارة الأرشفة - code 12",
-        short_name: "إدارة الأرشفة",
+        name: "إدارة فصلي والأرشفة - code 12",
+        short_name: "الإدارة",
         start_url: "/admin",
         scope: "/admin",
         display: "standalone",
@@ -133,8 +133,8 @@ const worker = {
           const val = action === "site_on" ? "on" : "off";
           await env.DB.prepare("INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(val).run();
           alertMsg = val === "off"
-            ? h('[div style="background:#fef3c7;color:#d97706;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]⛔ تم إيقاف الأرشفة بالكامل[/div]')
-            : h('[div style="background:#dcfce7;color:#16a34a;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]✅ تم تشغيل الأرشفة بالكامل[/div]');
+            ? h('[div style="background:#fef3c7;color:#d97706;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]⛔ تم إيقاف التطبيقات بالكامل[/div]')
+            : h('[div style="background:#dcfce7;color:#16a34a;padding:14px;border-radius:12px;margin-bottom:16px;font-weight:bold;"]✅ تم تشغيل التطبيقات بالكامل[/div]');
         }
       }
 
@@ -150,12 +150,11 @@ const worker = {
       const ownerPage = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]لوحة المالك[/title]' + OWNER_PWA_TAG +
         '[style]*{box-sizing:border-box;}body{font-family:"Cairo",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#0f172a;color:#f8fafc;padding:16px;}.card{background:#1e293b;padding:24px 18px;border-radius:24px;max-width:440px;width:100%;text-align:center;border:1px solid #334155;}.stats{display:flex;justify-content:center;gap:8px;margin-bottom:16px;}.badge{padding:6px 12px;border-radius:50px;font-size:13px;background:#0f172a;border:1px solid #334155;}input{width:100%;padding:14px;border:2px solid #475569;background:#0f172a;color:white;border-radius:12px;font-size:16px;text-align:center;margin-bottom:14px;}.btns{display:flex;gap:8px;margin-bottom:12px;}button{flex:1;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}[/style]' +
-        CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="card"][h2]👑 لوحة المالك العليا[/h2][div class="stats"][span class="badge"]الإدارة: ' + adminPanelStatus + '[/span][span class="badge"]الأرشفة: ' + siteStatus + '[/span][/div]' + alertMsg +
-        '[form method="POST"][input type="password" name="password" placeholder="الرمز السري للمالك" required][div class="btns"][button type="submit" name="action" value="admin_on" class="btn-on"]⚡ تشغيل الإدارة[/button][button type="submit" name="action" value="admin_off" class="btn-off"]🔒 إطفاء الإدارة[/button][/div][div class="btns"][button type="submit" name="action" value="site_on" class="btn-on"]✅ تشغيل الأرشفة[/button][button type="submit" name="action" value="site_off" class="btn-off"]⛔ إيقاف الأرشفة[/button][/div][/form][a href="/admin" style="color:#38bdf8;font-size:14px;"]الانتقال للإدارة ←[/a][/div][/body][/html]'
+        CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="card"][h2]👑 لوحة المالك العليا[/h2][div class="stats"][span class="badge"]الإدارة: ' + adminPanelStatus + '[/span][span class="badge"]التطبيقات: ' + siteStatus + '[/span][/div]' + alertMsg +
+        '[form method="POST"][input type="password" name="password" placeholder="الرمز السري للمالك" required][div class="btns"][button type="submit" name="action" value="admin_on" class="btn-on"]⚡ تشغيل الإدارة[/button][button type="submit" name="action" value="admin_off" class="btn-off"]🔒 إطفاء الإدارة[/button][/div][div class="btns"][button type="submit" name="action" value="site_on" class="btn-on"]✅ تشغيل التطبيقات[/button][button type="submit" name="action" value="site_off" class="btn-off"]⛔ إيقاف التطبيقات[/button][/div][/form][a href="/admin" style="color:#38bdf8;font-size:14px;"]الانتقال للإدارة ←[/a][/div][/body][/html]'
       );
       return new Response(ownerPage, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
-
     if (url.pathname === "/admin") {
       try {
         const adminLockRow = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'admin_panel_status'").first<{ value: string }>();
@@ -176,11 +175,13 @@ const worker = {
         } else if (action === "on" || action === "off") {
           await env.DB.prepare("INSERT INTO site_settings (key, value) VALUES ('status', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(action).run();
           alertMsg = action === "off"
-            ? h('[div style="background:#fef3c7;color:#d97706;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:bold;"]⛔ تم إيقاف نظام الأرشفة بالكامل[/div]')
-            : h('[div style="background:#dcfce7;color:#16a34a;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:bold;"]✅ تم تفعيل نظام الأرشفة بنجاح[/div]');
-        } else if (action === "generate_code") {
+            ? h('[div style="background:#fef3c7;color:#d97706;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:bold;"]⛔ تم إيقاف التطبيقات بالكامل[/div]')
+            : h('[div style="background:#dcfce7;color:#16a34a;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:bold;"]✅ تم تفعيل التطبيقات بنجاح[/div]');
+        } else if (action === "generate_code" || action === "generate_fasli") {
           const planType = formData.get("plan_type")?.toString() || "monthly";
-          const newCode = "AR-" + Math.floor(100000 + Math.random() * 900000);
+          const prefix = action === "generate_fasli" ? "F-" : "AR-";
+          const appName = action === "generate_fasli" ? "فصلي" : "الأرشفة";
+          const newCode = prefix + Math.floor(100000 + Math.random() * 900000);
           let expiresAt = "";
           let planLabel = "مفتوح (دائم)";
           if (planType === "monthly") {
@@ -191,7 +192,7 @@ const worker = {
             planLabel = "سنوي (" + expiresAt + ")";
           }
           await env.DB.prepare("INSERT INTO access_codes (code, status, device_token, created_at, teacher_name, expires_at) VALUES (?, 'unused', '', datetime('now'), '', ?)").bind(newCode, expiresAt).run();
-          alertMsg = h('[div style="background:#dbeafe;color:#1e40af;padding:14px;border-radius:14px;margin-bottom:14px;border:1px solid #93c5fd;"][div style="font-size:13px;margin-bottom:6px;"]🎟️ كود التفعيل الجديد (' + planLabel + '):[/div][div style="display:flex;align-items:center;justify-content:center;gap:8px;background:white;padding:8px;border-radius:10px;"][span style="font-size:22px;font-weight:900;letter-spacing:2px;"]' + newCode + '[/span][button type="button" onclick="copyCodeText(\'' + newCode + '\', this)" style="flex:none;background:#2563eb;color:white;padding:6px 12px;border-radius:8px;font-size:13px;"]📋 نسخ[/button][/div][/div]');
+          alertMsg = h('[div style="background:#dbeafe;color:#1e40af;padding:14px;border-radius:14px;margin-bottom:14px;border:1px solid #93c5fd;"][div style="font-size:13px;margin-bottom:6px;"]🎟️ كود ' + appName + ' الجديد (' + planLabel + '):[/div][div style="display:flex;align-items:center;justify-content:center;gap:8px;background:white;padding:8px;border-radius:10px;"][span style="font-size:22px;font-weight:900;letter-spacing:2px;"]' + newCode + '[/span][button type="button" onclick="copyCodeText(\'' + newCode + '\', this)" style="flex:none;background:#2563eb;color:white;padding:6px 12px;border-radius:8px;font-size:13px;"]📋 نسخ[/button][/div][/div]');
         } else if (action === "revoke_all") {
           await env.DB.prepare("DELETE FROM access_codes").run();
           alertMsg = h('[div style="background:#fee2e2;color:#dc2626;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:bold;"]🗑️ تم إلغاء جميع الأكواد[/div]');
@@ -230,6 +231,7 @@ const worker = {
           codesListHtml = allCodes.results.map(item => {
             const isExpired = item.expires_at && item.expires_at < todayStr;
             const isPaused = item.status === "paused";
+            const appTag = item.code.startsWith("F-") ? "🎓 فصلي" : "🗂️ أرشفة";
             const tName = item.teacher_name ? ("👤 " + item.teacher_name) : "⏳ بانتظار التفعيل...";
             const expText = item.expires_at ? ("📅 " + item.expires_at) : "♾️ مفتوح";
             let stateLabel = item.status === "used" ? "🟢 مفعل" : (isPaused ? "🔴 متوقف" : "🔵 جاهز");
@@ -239,7 +241,7 @@ const worker = {
             const toggleText = isPaused ? "▶️" : "⛔";
             const toggleBg = isPaused ? "#16a34a" : "#d97706";
 
-            return '[div class="code-row"][div style="text-align:right;"][div style="font-weight:bold;font-size:14px;"]' + tName + '[/div][div style="display:flex;align-items:center;gap:6px;margin:3px 0;"][strong style="font-size:15px;color:#2563eb;"]' + item.code + '[/strong][button type="button" onclick="copyCodeText(\'' + item.code + '\',this)" style="background:#e0e7ff;color:#1d4ed8;padding:3px 8px;font-size:12px;border-radius:6px;flex:none;"]📋 نسخ[/button][/div][small style="font-size:11px;color:#64748b;"]' + stateLabel + ' | ' + expText + '[/small][/div][div style="display:flex;gap:4px;"][button type="submit" name="action" value="reset_device" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'تصفير الجهاز؟\')" style="background:#0284c7;padding:8px;font-size:13px;border-radius:8px;"]🔄[/button][button type="submit" name="action" value="' + toggleAction + '" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code" style="background:' + toggleBg + ';padding:8px;font-size:13px;border-radius:8px;"]' + toggleText + '[/button][button type="submit" name="action" value="delete_single" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'حذف الكود؟\')" style="background:#ef4444;padding:8px;font-size:13px;border-radius:8px;"]🗑️[/button][/div][/div]';
+            return '[div class="code-row"][div style="text-align:right;"][div style="font-weight:bold;font-size:14px;"]' + tName + ' [span style="font-size:11px;background:#e2e8f0;padding:2px 6px;border-radius:6px;"]' + appTag + '[/span][/div][div style="display:flex;align-items:center;gap:6px;margin:3px 0;"][strong style="font-size:15px;color:#2563eb;"]' + item.code + '[/strong][button type="button" onclick="copyCodeText(\'' + item.code + '\',this)" style="background:#e0e7ff;color:#1d4ed8;padding:3px 8px;font-size:12px;border-radius:6px;flex:none;"]📋 نسخ[/button][/div][small style="font-size:11px;color:#64748b;"]' + stateLabel + ' | ' + expText + '[/small][/div][div style="display:flex;gap:4px;"][button type="submit" name="action" value="reset_device" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'تصفير الجهاز؟\')" style="background:#0284c7;padding:8px;font-size:13px;border-radius:8px;"]🔄[/button][button type="submit" name="action" value="' + toggleAction + '" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code" style="background:' + toggleBg + ';padding:8px;font-size:13px;border-radius:8px;"]' + toggleText + '[/button][button type="submit" name="action" value="delete_single" data-code="' + item.code + '" onclick="document.getElementById(\'targetCodeInput\').value=this.dataset.code;return confirm(\'حذف الكود؟\')" style="background:#ef4444;padding:8px;font-size:13px;border-radius:8px;"]🗑️[/button][/div][/div]';
           }).join("");
         } else {
           codesListHtml = '[p style="color:#94a3b8;font-size:14px;"]لا توجد أكواد حالياً[/p]';
@@ -247,18 +249,18 @@ const worker = {
       } catch (e) {}
 
       const adminPage = h(
-        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]إدارة الأرشفة[/title]' + ADMIN_PWA_TAG +
-        '[style]*{box-sizing:border-box;}body{font-family:"Cairo",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f1f5f9;color:#1e293b;padding:16px;}.card{background:white;padding:24px 18px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.08);max-width:440px;width:100%;text-align:center;}.stats{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;}.badge{padding:5px 10px;border-radius:50px;font-size:12px;font-weight:bold;background:#f8fafc;border:1px solid #e2e8f0;}input[type="password"],select{width:100%;padding:13px;border:2px solid #cbd5e1;border-radius:12px;font-size:15px;text-align:center;margin-bottom:10px;background:white;}.btns{display:flex;gap:8px;margin-bottom:10px;}button{flex:1;padding:14px 8px;border:none;border-radius:12px;font-size:15px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-gen{background:#2563eb;width:100%;margin-bottom:10px;}.btn-del{background:#64748b;width:100%;font-size:14px;padding:11px;}.codes-box{margin-top:18px;border-top:1px solid #e2e8f0;padding-top:12px;}.code-row{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:12px;margin-bottom:8px;}[/style]' +
+        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]إدارة فصلي والأرشفة[/title]' + ADMIN_PWA_TAG +
+        '[style]*{box-sizing:border-box;}body{font-family:"Cairo",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f1f5f9;color:#1e293b;padding:16px;}.card{background:white;padding:24px 18px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.08);max-width:440px;width:100%;text-align:center;}.stats{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;}.badge{padding:5px 10px;border-radius:50px;font-size:12px;font-weight:bold;background:#f8fafc;border:1px solid #e2e8f0;}input[type="password"],select{width:100%;padding:13px;border:2px solid #cbd5e1;border-radius:12px;font-size:15px;text-align:center;margin-bottom:10px;background:white;}.btns{display:flex;gap:8px;margin-bottom:10px;}button{flex:1;padding:14px 8px;border:none;border-radius:12px;font-size:15px;font-weight:bold;color:white;cursor:pointer;}.btn-on{background:#16a34a;}.btn-off{background:#dc2626;}.btn-del{background:#64748b;width:100%;font-size:14px;padding:11px;}.codes-box{margin-top:18px;border-top:1px solid #e2e8f0;padding-top:12px;}.code-row{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:12px;margin-bottom:8px;}[/style]' +
         '[script]function copyCodeText(txt,btn){navigator.clipboard.writeText(txt).then(function(){var old=btn.innerText;btn.innerText="✅ تم";setTimeout(function(){btn.innerText=old;},1500);});}[/script]' +
-        CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="card"][h2 style="margin:0 0 12px;"]لوحة إدارة الأرشفة[/h2][div class="stats"][span class="badge" style="color:' + statusColor + '"]' + currentStatus + '[/span][span class="badge" style="color:#2563eb"]جاهزة: ' + unusedCount + '[/span][span class="badge"]مفعلة: ' + activeUsersCount + '[/span][/div]' + alertMsg +
-        '[form method="POST"][input type="hidden" name="target_code" id="targetCodeInput"][input type="password" name="password" placeholder="كلمة سر الإدارة" required][select name="plan_type"][option value="monthly"]📅 شهري (30 يوم)[/option][option value="yearly"]📆 سنوي (365 يوم)[/option][option value="unlimited"]♾️ مفتوح (دائم)[/option][/select][button type="submit" name="action" value="generate_code" class="btn-gen"]🎟️ توليد كود جديد[/button][div class="btns"][button type="submit" name="action" value="on" class="btn-on"]✅ تشغيل[/button][button type="submit" name="action" value="off" class="btn-off"]⛔ إيقاف[/button][/div][button type="submit" name="action" value="revoke_all" class="btn-del" onclick="return confirm(\'إلغاء جميع الأكواد؟\')"]🗑️ إلغاء الكل[/button][div class="codes-box"]' + codesListHtml + '[/div][/form][/div][/body][/html]'
+        CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="card"][h2 style="margin:0 0 12px;"]لوحة إدارة فصلي والأرشفة[/h2][div class="stats"][span class="badge" style="color:' + statusColor + '"]' + currentStatus + '[/span][span class="badge" style="color:#2563eb"]جاهزة: ' + unusedCount + '[/span][span class="badge"]مفعلة: ' + activeUsersCount + '[/span][/div]' + alertMsg +
+        '[form method="POST"][input type="hidden" name="target_code" id="targetCodeInput"][input type="password" name="password" placeholder="كلمة سر الإدارة" required][select name="plan_type"][option value="monthly"]📅 شهري (30 يوم)[/option][option value="yearly"]📆 سنوي (365 يوم)[/option][option value="unlimited"]♾️ مفتوح (دائم)[/option][/select][div class="btns"][button type="submit" name="action" value="generate_fasli" style="background:#7c3aed;"]🎓 كود فصلي (F-)[/button][button type="submit" name="action" value="generate_code" style="background:#2563eb;"]🗂️ كود أرشفة (AR-)[/button][/div][div class="btns"][button type="submit" name="action" value="on" class="btn-on"]✅ تشغيل[/button][button type="submit" name="action" value="off" class="btn-off"]⛔ إيقاف[/button][/div][button type="submit" name="action" value="revoke_all" class="btn-del" onclick="return confirm(\'إلغاء جميع الأكواد؟\')"]🗑️ إلغاء الكل[/button][div class="codes-box"]' + codesListHtml + '[/div][/form][/div][/body][/html]'
       );
       return new Response(adminPage, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
     try {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'status'").first<{ value: string }>();
       if (row?.value === "off") {
-        return new Response(h('[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][title]متوقف[/title]' + CODE12_HEAD_ASSETS + '[/head][body style="font-family:Cairo,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;background:#0f172a;color:white;text-align:center;"]' + CODE12_TOP_BAR + '[div][div style="font-size:60px;"]⛔[/div][h1 style="color:#f87171;"]تم إيقاف نظام الأرشفة[/h1][p]عذراً، النظام متوقف حالياً من قبل الإدارة.[/p][/div][/body][/html]'), { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+        return new Response(h('[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][title]متوقف[/title]' + CODE12_HEAD_ASSETS + '[/head][body style="font-family:Cairo,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;background:#0f172a;color:white;text-align:center;"]' + CODE12_TOP_BAR + '[div][div style="font-size:60px;"]⛔[/div][h1 style="color:#f87171;"]تم إيقاف المنصة[/h1][p]عذراً، النظام متوقف حالياً من قبل الإدارة.[/p][/div][/body][/html]'), { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
       }
     } catch (e) {}
 
@@ -275,11 +277,12 @@ const worker = {
 
       const newToken = crypto.randomUUID();
       await env.DB.prepare("UPDATE access_codes SET status = 'used', device_token = ?, teacher_name = ? WHERE code = ?").bind(newToken, teacherName, accessCode).run();
+      const targetRedirect = accessCode.startsWith("AR-") ? "/archive" : "/";
 
       return new Response(null, {
         status: 302,
         headers: {
-          "Location": "/",
+          "Location": targetRedirect,
           "Set-Cookie": `device_token=${encodeURIComponent(newToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`
         }
       });
@@ -297,21 +300,21 @@ const worker = {
 
     if (!isAuthorized) {
       const loginError = url.searchParams.get("err") ? h('[div style="background:#fee2e2;color:#dc2626;padding:10px;border-radius:10px;margin-bottom:12px;font-weight:bold;"]❌ الكود غير صحيح أو مستخدم أو منتهي الصلاحية[/div]') : "";
-      const waUrl = "whatsapp://send?phone=" + INTL_NUM + "&text=" + encodeURIComponent("السلام عليكم، أرجو تزويدي بكود تفعيل نظام الأرشفة الإلكترونية");
+      const waUrl = "whatsapp://send?phone=" + INTL_NUM + "&text=" + encodeURIComponent("السلام عليكم، أرجو تزويدي بكود تفعيل من الإدارة");
       const lockPage = h(
-        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]الدخول للأرشفة[/title][link rel="manifest" href="/manifest.json"][meta name="theme-color" content="#0f172a"]' +
+        '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1"][title]الدخول بإذن الإدارة[/title]' +
         '[style]*{box-sizing:border-box;}body{font-family:"Cairo",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:radial-gradient(circle at top,#1e3a8a,#090d16);color:#f8fafc;padding:20px;}.box{background:rgba(30,41,59,0.85);backdrop-filter:blur(16px);padding:32px 22px;border-radius:24px;box-shadow:0 20px 40px rgba(0,0,0,0.4);max-width:400px;width:100%;border:1px solid rgba(255,255,255,0.12);text-align:center;}input{width:100%;padding:14px;border:1.5px solid #475569;background:#0f172a;color:white;border-radius:12px;font-size:16px;text-align:center;margin-bottom:12px;}button{width:100%;padding:15px;border:none;border-radius:12px;font-size:17px;font-weight:bold;color:white;background:linear-gradient(135deg,#2563eb,#1d4ed8);cursor:pointer;margin-bottom:14px;}.wa-btn{display:block;padding:12px;background:#16a34a;color:white;text-decoration:none;border-radius:12px;font-weight:bold;margin-top:8px;}[/style]' +
-        CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="box"][div style="font-size:50px;"]🗂️🔐[/div][h1 style="font-size:22px;margin:8px 0;"]الدخول لنظام الأرشفة[/h1][p style="color:#94a3b8;font-size:14px;margin-bottom:16px;"]أدخل اسمك وكود التفعيل الصادر من الإدارة:[/p]' + loginError +
-        '[form method="POST" action="/activate-device"][input type="text" name="teacher_name" placeholder="الاسم الكامل للموظف" required][input type="text" name="access_code" placeholder="كود التفعيل (مثال: AR-123456)" style="text-transform:uppercase;letter-spacing:2px;font-weight:bold;" required][button type="submit"]تفعيل والدخول للأرشفة[/button][/form]' +
+        CODE12_HEAD_ASSETS + '[/head][body]' + CODE12_TOP_BAR + '[div class="box"][div style="font-size:50px;"]🔐[/div][h1 style="font-size:22px;margin:8px 0;"]الدخول بإذن الإدارة[/h1][p style="color:#94a3b8;font-size:14px;margin-bottom:16px;"]أدخل اسمك وكود التفعيل (فصلي أو الأرشفة):[/p]' + loginError +
+        '[form method="POST" action="/activate-device"][input type="text" name="teacher_name" placeholder="الاسم الكامل" required][input type="text" name="access_code" placeholder="كود التفعيل (F- أو AR-)" style="text-transform:uppercase;letter-spacing:2px;font-weight:bold;" required][button type="submit"]تفعيل والدخول[/button][/form]' +
         '[div style="background:rgba(15,23,42,0.6);padding:14px;border-radius:14px;font-size:13px;color:#cbd5e1;"]لطلب كود تفعيل جديد:[a href="' + waUrl + '" class="wa-btn"]💬 تواصل عبر واتساب[/a][/div][/div][/body][/html]'
       );
       return new Response(lockPage, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
-    if (url.pathname === "/" || url.pathname === "/index.html") {
+    if (url.pathname === "/archive") {
       const archiveHtml = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"]' +
         '[title]نظام الأرشفة الإلكترونية الذكي | code 12[/title]' +
-        '[link rel="manifest" href="/manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' +
+        '[link rel="manifest" href="/archive-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' +
         '[script src="https://tailwindcss.com"][/script]' +
         '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]' +
         '[style]' +
@@ -333,8 +336,9 @@ const worker = {
         '@media(max-width:480px){.glass-nav{top:52px;}}' +
         '[/style]' + CODE12_HEAD_ASSETS + '[/head]' +
         '[body]' + CODE12_TOP_BAR +
-        '[nav class="glass-nav"][div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center gap-2"][div class="flex items-center gap-3"][div class="logo-box"]🗂️[/div][div][h1 class="text-lg sm:text-xl font-black text-white"]الأرشفة الإلكترونية الذكية[/h1][p class="text-[11px] text-sky-300 font-semibold"]إدارة وحفظ الوثائق السحابية[/p][/div][/div][div class="flex items-center gap-2"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت التطبيق[/button][span class="hidden sm:inline-block text-xs bg-sky-500/20 border border-sky-400/40 text-sky-200 px-3 py-1.5 rounded-full font-bold"]نسخة الويب والموبايل[/span][/div][/div][/nav]'
+        '[nav class="glass-nav"][div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center gap-2"][div class="flex items-center gap-3"][div class="logo-box"]🗂️[/div][div][h1 class="text-lg sm:text-xl font-black text-white"]الأرشفة الإلكترونية الذكية[/h1][p class="text-[11px] text-sky-300 font-semibold"]إدارة وحفظ الوثائق السحابية[/p][/div][/div][div class="flex items-center gap-2"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت التطبيق[/button][a href="/" class="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-full font-bold"]🎓 فصلي[/a][/div][/div][/nav]'
       );
+
       const archiveBodyAndScript = h(
         '[main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6"]' +
         '[section class="glass-card p-6 h-fit"][h2 class="text-lg font-extrabold text-white mb-4 border-b border-white/10 pb-3"]📥 أرشفة وثيقة جديدة[/h2]' +
