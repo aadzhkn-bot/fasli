@@ -1,0 +1,16 @@
+const host = "www." + "gstatic.com";
+const path = "/firebasejs/10.12.2/";
+const { initializeApp } = await import("https://" + host + path + "firebase-app.js");
+const { getFirestore } = await import("https://" + host + path + "firebase-firestore.js");
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCyHqnFBhBdrELPYpZCaWcuM2UowOOVaqQ",
+  authDomain: "kazmkazm-3c585." + "firebaseapp.com",
+  projectId: "kazmkazm-3c585",
+  storageBucket: "kazmkazm-3c585.firebasestorage.app",
+  messagingSenderId: "831692315388",
+  appId: "1:831692315388:web:3948a9c0b3293639611579"
+};
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app);
