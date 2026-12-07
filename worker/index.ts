@@ -17,6 +17,7 @@ const WA_AD_LINK = "whatsapp://send?phone=" + INTL_NUM + "&text=" + WA_AD_MSG;
 const SW_REGISTER_SCRIPT = '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]';
 const ADMIN_PWA_TAG = '[link rel="manifest" href="/admin-manifest.json"][meta name="theme-color" content="#2563eb"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
 const OWNER_PWA_TAG = '[link rel="manifest" href="/owner-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
+
 const CODE12_HEAD_ASSETS =
   '[link href="https://googleapis.com" rel="stylesheet"]' +
   '[style]' +
@@ -54,10 +55,9 @@ const worker = {
     }
 
     if (url.pathname === "/archive-manifest.json") {
-      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#1e3a8a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#38bdf8">🗂️</text></svg>');
-      return new Response(JSON.stringify({ id: "/smart-archive-code12", name: "نظام الأرشفة الإلكترونية", short_name: "الأرشفة", start_url: "/archive", scope: "/archive", display: "standalone", background_color: "#0f172a", theme_color: "#0f172a", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#1e3a8a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">🗂️</text></svg>');
+      return new Response(JSON.stringify({ id: "/smart-archive-code12", name: "نظام الأرشفة الإلكترونية", short_name: "الأرشفة", start_url: "/archive", scope: "/archive", display: "standalone", background_color: "#f1f5f9", theme_color: "#1e3a8a", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
     }
-
     if (url.pathname === "/admin-manifest.json") {
       const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e40af"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">⚙️</text></svg>');
       return new Response(JSON.stringify({ id: "/admin-app-code12", name: "إدارة فصلي والأرشفة", short_name: "الإدارة", start_url: "/admin", scope: "/admin", display: "standalone", background_color: "#f1f5f9", theme_color: "#2563eb", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
@@ -262,57 +262,55 @@ const worker = {
       );
       return new Response(lockPage, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
-
     if (url.pathname === "/archive") {
       const archiveHtml = h(
         '[!DOCTYPE html][html lang="ar" dir="rtl"][head][meta charset="UTF-8"][meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"]' +
-        '[title]نظام الأرشفة الإلكترونية الذكي | code 12[/title]' +
-        '[link rel="manifest" href="/archive-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' +
+        '[title]نظام الأرشفة الإلكترونية | code 12[/title]' +
+        '[link rel="manifest" href="/archive-manifest.json"][meta name="theme-color" content="#1e3a8a"][meta name="apple-mobile-web-app-capable" content="yes"]' +
         '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]' +
         '[style]' +
         '*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}' +
-        'body{font-family:"Cairo",system-ui,sans-serif;min-height:100vh;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%);color:#f8fafc;padding-bottom:40px;}' +
-        '.glass-nav{background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.12);padding:14px 16px;position:sticky;top:56px;z-index:90;}' +
+        'body{font-family:"Cairo",system-ui,sans-serif;min-height:100vh;background:#f1f5f9;color:#1e293b;padding-bottom:40px;}' +
+        '.top-nav{background:linear-gradient(135deg,#1e3a8a,#1d4ed8);color:#fff;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,0.1);position:sticky;top:56px;z-index:90;}' +
         '.nav-inner{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;}' +
-        '.logo-box{width:42px;height:42px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}' +
-        '.install-btn{background:#10b981;color:#fff;font-size:12px;font-weight:800;padding:7px 12px;border-radius:50px;border:none;cursor:pointer;}' +
-        '.fasli-btn{background:rgba(255,255,255,0.12);color:#fff;text-decoration:none;font-size:12px;font-weight:800;padding:7px 12px;border-radius:50px;}' +
-        'main{max-width:1100px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:1fr;gap:20px;}' +
+        '.badge-pill{background:rgba(255,255,255,0.2);color:#fff;padding:6px 14px;border-radius:50px;font-size:12px;font-weight:bold;text-decoration:none;border:none;cursor:pointer;}' +
+        '.install-btn{background:#10b981;color:#fff;padding:6px 14px;border-radius:50px;font-size:12px;font-weight:bold;border:none;cursor:pointer;}' +
+        'main{max-width:1100px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:1fr;gap:18px;}' +
         '@media(min-width:900px){main{grid-template-columns:380px 1fr;align-items:start;}}' +
-        '.glass-card{background:rgba(30,41,59,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);margin-bottom:16px;}' +
-        '.sec-title{font-size:18px;font-weight:800;color:#fff;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;}' +
+        '.white-card{background:#ffffff;border-radius:20px;padding:20px;box-shadow:0 4px 15px rgba(0,0,0,0.05);border:1px solid #e2e8f0;margin-bottom:16px;}' +
+        '.sec-title{font-size:17px;font-weight:800;color:#1e3a8a;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;}' +
         '.field-group{margin-bottom:14px;}' +
         '.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}' +
-        'label{display:block;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:6px;}' +
-        'input[type="text"],input[type="date"],select{width:100%;height:46px;padding:0 14px;border:1.5px solid #475569;border-radius:12px;font-family:inherit;font-size:14px;color:#fff;background:#0f172a;}' +
-        'input[type="file"]{width:100%;padding:12px;background:rgba(37,99,235,0.15);border:1.5px dashed #38bdf8;border-radius:12px;font-size:13px;color:#bae6fd;}' +
-        'input[type="file"]::file-selector-button{background:#2563eb;color:white;border:none;padding:7px 14px;border-radius:8px;font-weight:700;margin-left:10px;}' +
-        '.primary-btn{width:100%;height:50px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:800;border:none;border-radius:14px;cursor:pointer;margin-top:6px;}' +
+        'label{display:block;font-size:13px;font-weight:700;color:#334155;margin-bottom:6px;}' +
+        'input[type="text"],input[type="date"],select{width:100%;height:48px;padding:0 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-family:inherit;font-size:14px;color:#0f172a;background:#ffffff;}' +
+        'input:focus,select:focus{outline:none;border-color:#2563eb;}' +
+        'input[type="file"]{width:100%;padding:14px;background:#f8fafc;border:1.5px dashed #94a3b8;border-radius:12px;font-size:13px;color:#475569;}' +
+        'input[type="file"]::file-selector-button{background:#2563eb;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:700;margin-left:10px;}' +
+        '.primary-btn{width:100%;height:50px;background:#1d4ed8;color:#fff;font-size:16px;font-weight:800;border:none;border-radius:12px;cursor:pointer;margin-top:6px;}' +
         '.search-box{display:flex;flex-direction:column;gap:10px;}' +
         '@media(min-width:640px){.search-box{flex-direction:row;}}' +
-        '.search-btn{height:46px;padding:0 20px;background:#0284c7;color:#fff;font-weight:800;border:none;border-radius:12px;cursor:pointer;white-space:nowrap;}' +
-        '.count-pill{background:rgba(56,189,248,0.2);color:#7dd3fc;padding:4px 12px;border-radius:50px;font-size:12px;}' +
-        '#documentsList > div{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;}' +
-        '#documentsList button{padding:8px 12px;border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:bold;cursor:pointer;margin-left:5px;margin-top:5px;}' +
-        '.view-btn{background:#059669;}.qr-btn{background:#0d9488;}.download-btn{background:#2563eb;}.print-btn{background:#7c3aed;}.delete-btn{background:#dc2626;}' +
-        '@media(max-width:480px){.glass-nav{top:52px;}}' +
+        '.search-btn{height:48px;padding:0 24px;background:#1d4ed8;color:#fff;font-weight:800;border:none;border-radius:12px;cursor:pointer;white-space:nowrap;}' +
+        '.count-pill{background:#dbeafe;color:#1d4ed8;padding:4px 12px;border-radius:50px;font-size:12px;font-weight:bold;}' +
+        '#documentsList > div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:10px;}' +
+        '@media(max-width:480px){.top-nav{top:52px;}}' +
         '[/style]' + CODE12_HEAD_ASSETS + '[/head]' +
         '[body]' + CODE12_TOP_BAR +
-        '[nav class="glass-nav"][div class="nav-inner"][div style="display:flex;align-items:center;gap:10px;"][div class="logo-box"]🗂️[/div][div][h1 style="font-size:17px;font-weight:900;color:#fff;"]الأرشفة الإلكترونية الذكية[/h1][p style="font-size:11px;color:#38bdf8;"]إدارة وحفظ الوثائق السحابية[/p][/div][/div][div style="display:flex;align-items:center;gap:6px;"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت[/button][a href="/" class="fasli-btn"]🎓 فصلي[/a][/div][/div][/nav]'
+        '[nav class="top-nav"][div class="nav-inner"][div style="display:flex;align-items:center;gap:10px;"][span style="font-size:26px;"]🗂️[/span][div][h1 style="font-size:17px;font-weight:900;"]نظام الأرشفة الإلكترونية[/h1][/div][/div][div style="display:flex;align-items:center;gap:6px;"][button type="button" id="installAppBtn" style="display:none;" class="install-btn"]📲 تثبيت[/button][a href="/" class="badge-pill"]🎓 فصلي[/a][/div][/div][/nav]'
       );
+
       const archiveBodyAndScript = h(
         '[main]' +
-        '[section class="glass-card"][h2 class="sec-title"]📥 أرشفة وثيقة جديدة[/h2]' +
+        '[section class="white-card"][h2 class="sec-title"]📥 أرشفة وثيقة جديدة[/h2]' +
         '[form id="archiveForm"]' +
         '[div class="field-group"][label]عنوان الوثيقة / الموضوع *[/label][input type="text" id="docTitle" required placeholder="مثال: كتاب رسمي بخصوص الصيانة"][/div]' +
         '[div class="row-2"][div][label]رقم الصادر/الوارد *[/label][input type="text" id="docRef" required placeholder="مثال: 1045/أ"][/div][div][label]تاريخ الوثيقة *[/label][input type="date" id="docDate" required][/div][/div]' +
         '[div class="field-group"][label]القسم / الإدارة *[/label][select id="docDept"][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][/div]' +
-        '[div class="field-group"][label]الملف (PDF أو صورة من الكاميرا) *[/label][input type="file" id="docFile" accept="image/*,.pdf" capture="environment" required][p style="font-size:11px;color:#94a3b8;margin-top:5px;"]على الموبايل: يمكنك التصوير مباشرة بالكاميرا أو اختيار ملف.[/p][/div]' +
-        '[button type="submit" class="primary-btn"]💾 حفظ في الأرشيف السحابي[/button]' +
+        '[div class="field-group"][label]الملف (PDF أو صورة من الكاميرا) *[/label][input type="file" id="docFile" accept="image/*,.pdf" capture="environment" required][p style="font-size:11px;color:#64748b;margin-top:6px;"]على الموبايل: يمكنك التصوير مباشرة بالكاميرا أو اختيار ملف.[/p][/div]' +
+        '[button type="submit" class="primary-btn"]حفظ في الأرشيف[/button]' +
         '[/form][/section]' +
         '[section]' +
-        '[div class="glass-card"][div class="search-box"][input type="text" id="searchInput" placeholder="اكتب عنوان أو رقم الوثيقة ثم اضغط موافق..."][select id="filterDept"][option value=""]كل الأقسام[/option][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][button type="button" id="searchBtn" class="search-btn"]🔍 موافق[/button][/div][/div]' +
-        '[div class="glass-card"][h2 class="sec-title"][span]📚 الوثائق المؤرشفة[/span][span id="docCount" class="count-pill"]0 وثيقة[/span][/h2][div id="documentsList"][/div][/div]' +
+        '[div class="white-card"][div class="search-box"][input type="text" id="searchInput" placeholder="اكتب عنوان أو رقم الوثيقة ثم اضغط موافق..."][select id="filterDept"][option value=""]كل الأقسام[/option][option value="الإدارة العامة"]الإدارة العامة[/option][option value="الموارد البشرية"]الموارد البشرية[/option][option value="الحسابات والمالية"]الحسابات والمالية[/option][option value="الشؤون القانونية"]الشؤون القانونية[/option][option value="تقنية المعلومات"]تقنية المعلومات[/option][/select][button type="button" id="searchBtn" class="search-btn"]موافق[/button][/div][/div]' +
+        '[div class="white-card"][h2 class="sec-title"][span]الوثائق المؤرشفة[/span][span id="docCount" class="count-pill"]0 وثيقة[/span][/h2][div id="documentsList"][/div][/div]' +
         '[/section][/main]' +
         '[script]let deferredPrompt;const installBtn=document.getElementById("installAppBtn");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferredPrompt=e;installBtn.style.display="inline-block";});installBtn.addEventListener("click",async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==="accepted")installBtn.style.display="none";deferredPrompt=null;});[/script]' +
         '[script type="module" src="/app.js"][/script][/body][/html]'
