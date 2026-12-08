@@ -118,101 +118,98 @@ const worker = {
       let html = await response.text();
       const headAssets = h(CODE12_HEAD_ASSETS);
       const topBar = h(CODE12_TOP_BAR).replace(/"/g, '\\"');
-      const adminMalazemScript = url.pathname.startsWith("/admin") ? `<script>
-        (function(){
-          const ML_API = ["https:", "", "malazem-store-f4m.pages.dev", "api"].join("/");
-          const ML_PASS = "${ADMIN_SECRET}";
-          let mlList = [];
+      if (url.pathname.startsWith("/admin")) {
+        html = html.replace("</head>", `<script>
+          (function(){
+            const ML_API = ["https:", "", "malazem-store-f4m.pages.dev", "api"].join("/");
+            const ML_PASS = "${ADMIN_SECRET}";
+            let mlList = [];
 
-          async function loadMlCodes() {
-            try {
-              const r = await fetch(ML_API + "?action=list_licenses&pass=" + ML_PASS);
-              const d = await r.json();
-              mlList = d.licenses || [];
-              renderMlSection();
-            } catch(e) {}
-          }
-
-          function getExpiryDate() {
-            const sel = document.querySelector("select");
-            const txt = sel ? sel.options[sel.selectedIndex].text : "";
-            let days = 30;
-            if (txt.includes("يوم") && !txt.includes("30")) days = parseInt(txt) || 30;
-            else if (txt.includes("سنة") || txt.includes("سنوي")) days = 365;
-            else if (txt.includes("3") || txt.includes("فصل")) days = 90;
-            const dt = new Date();
-            dt.setDate(dt.getDate() + days);
-            return dt.toISOString().split("T")[0];
-          }
-          window.genMlCode = async function() {
-            const code = "ML-" + Math.floor(100000 + Math.random() * 900000);
-            const exp = getExpiryDate();
-            await fetch(ML_API + "?action=generate_code", {
-              method: "POST",
-              body: JSON.stringify({ pass: ML_PASS, code: code, expires_at: exp })
-            });
-            loadMlCodes();
-          };
-
-          window.mlAction = async function(act, id, val) {
-            if (act === "delete" && !confirm("حذف كود الملازم؟")) return;
-            const payload = { pass: ML_PASS, id: id };
-            if (act === "toggle") payload.is_active = val;
-            if (act === "renew") payload.expires_at = getExpiryDate();
-            await fetch(ML_API + "?action=" + act + "_code", {
-              method: "POST",
-              body: JSON.stringify(payload)
-            });
-            loadMlCodes();
-          };
-          function renderMlSection() {
-            const box = document.getElementById("c12-ml-cards");
-            if (!box) return;
-            const cnt = document.getElementById("c12-ml-cnt");
-            if (cnt) cnt.innerText = mlList.length;
-            box.innerHTML = mlList.map(l => \`
-              <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:16px;padding:12px;margin-top:10px;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong style="font-size:14px;color:#0f172a;">\${l.teacher_name ? "👤 " + l.teacher_name : "⏳ بانتظار التفعيل..."}</strong>
-                  <span style="background:#059669;color:#fff;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:800;">📚 ملازم</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
-                  <button onclick="navigator.clipboard.writeText('\${l.code}');alert('تم نسخ: \${l.code}')" style="background:#f8fafc;border:1px solid #cbd5e1;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;">📋 نسخ</button>
-                  <strong style="font-family:monospace;font-size:16px;color:#059669;direction:ltr;">\${l.code}</strong>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <div style="display:flex;gap:6px;">
-                    <button onclick="mlAction('delete',\${l.id})" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 9px;cursor:pointer;">🗑️</button>
-                    <button onclick="mlAction('toggle',\${l.id},\${l.is_active==1?0:1})" style="background:\${l.is_active==1?'#d97706':'#16a34a'};color:#fff;border:none;border-radius:8px;padding:5px 9px;cursor:pointer;">\${l.is_active==1?'⛔':'▶️'}</button>
-                    <button onclick="mlAction('renew',\${l.id})" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 9px;cursor:pointer;">🔄</button>
-                  </div>
-                  <span style="font-size:12px;font-weight:800;color:\${l.is_active==1?'#16a34a':'#dc2626'};">\${l.is_active==1?'مفعّل 🟢':'موقوف 🔴'} | 📅 \${l.expires_at || 'مفتوح'}</span>
-                </div>
-              </div>
-            \`).join("");
-          }
-          setInterval(() => {
-            const arBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("-AR"));
-            if (arBtn && !document.getElementById("c12-ml-gen-btn")) {
-              const btn = document.createElement("button");
-              btn.id = "c12-ml-gen-btn";
-              btn.type = "button";
-              btn.innerHTML = "📚 كود ملازم (ML-)";
-              btn.style.cssText = "width:100%;margin-top:8px;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 12px rgba(5,150,105,0.25);";
-              btn.onclick = window.genMlCode;
-              arBtn.parentElement.parentElement.insertAdjacentElement("afterend", btn);
-
-              const wrap = document.createElement("div");
-              wrap.id = "c12-ml-wrap";
-              wrap.style.cssText = "margin-top:16px;padding-top:12px;border-top:2px dashed #cbd5e1;";
-              wrap.innerHTML = '<div style="font-weight:900;font-size:14px;color:#059669;margin-bottom:6px;">📚 اشتراكات متجر الملازم (<span id="c12-ml-cnt">0</span>)</div><div id="c12-ml-cards"></div>';
-              const mainCard = btn.closest("div[class]") || btn.parentElement;
-              mainCard.appendChild(wrap);
-              loadMlCodes();
+            async function loadMl() {
+              try {
+                const r = await fetch(ML_API + "?action=list_licenses&pass=" + ML_PASS);
+                const d = await r.json();
+                mlList = d.licenses || [];
+                renderMl();
+              } catch(e) {}
             }
-          }, 800);
-        })();
-      </script>` : "";
+
+            function getExp() {
+              const sel = document.querySelector("select");
+              const txt = sel ? sel.options[sel.selectedIndex].text : "";
+              let days = 30;
+              if (txt.includes("يوم") && !txt.includes("30")) days = parseInt(txt) || 30;
+              else if (txt.includes("سنة") || txt.includes("سنوي")) days = 365;
+              else if (txt.includes("3") || txt.includes("فصل")) days = 90;
+              const dt = new Date();
+              dt.setDate(dt.getDate() + days);
+              return dt.toISOString().split("T")[0];
+            }
+            window.genMlCode = async function() {
+              const code = "ML-" + Math.floor(100000 + Math.random() * 900000);
+              await fetch(ML_API + "?action=generate_code", {
+                method: "POST",
+                body: JSON.stringify({ pass: ML_PASS, code: code, expires_at: getExp() })
+              });
+              loadMl();
+            };
+
+            window.mlAct = async function(act, id, val) {
+              if (act === "delete" && !confirm("حذف كود الملازم؟")) return;
+              const p = { pass: ML_PASS, id: id };
+              if (act === "toggle") p.is_active = val;
+              if (act === "renew") p.expires_at = getExp();
+              await fetch(ML_API + "?action=" + act + "_code", { method: "POST", body: JSON.stringify(p) });
+              loadMl();
+            };
+            function renderMl() {
+              const box = document.getElementById("c12-ml-cards");
+              if (!box) return;
+              const cnt = document.getElementById("c12-ml-cnt");
+              if (cnt) cnt.innerText = mlList.length;
+              box.innerHTML = mlList.map(l => \`
+                <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:16px;padding:12px;margin-top:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:14px;">\${l.teacher_name ? "👤 " + l.teacher_name : "⏳ بانتظار التفعيل..."}</strong>
+                    <span style="background:#059669;color:#fff;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:800;">📚 ملازم</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
+                    <button onclick="navigator.clipboard.writeText('\${l.code}');alert('تم نسخ: \${l.code}')" style="background:#f8fafc;border:1px solid #cbd5e1;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;">📋 نسخ</button>
+                    <strong style="font-family:monospace;font-size:16px;color:#059669;direction:ltr;">\${l.code}</strong>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;gap:6px;">
+                      <button onclick="mlAct('delete',\${l.id})" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 9px;">🗑️</button>
+                      <button onclick="mlAct('toggle',\${l.id},\${l.is_active==1?0:1})" style="background:\${l.is_active==1?'#d97706':'#16a34a'};color:#fff;border:none;border-radius:8px;padding:5px 9px;">\${l.is_active==1?'⛔':'▶️'}</button>
+                      <button onclick="mlAct('renew',\${l.id})" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 9px;">🔄</button>
+                    </div>
+                    <span style="font-size:12px;font-weight:800;color:\${l.is_active==1?'#16a34a':'#dc2626'};">\${l.is_active==1?'مفعّل 🟢':'موقوف 🔴'} | 📅 \${l.expires_at || 'مفتوح'}</span>
+                  </div>
+                </div>
+              \`).join("");
+            }
+            setInterval(() => {
+              const arBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("-AR"));
+              if (arBtn && !document.getElementById("c12-ml-gen-btn")) {
+                const btn = document.createElement("button");
+                btn.id = "c12-ml-gen-btn";
+                btn.type = "button";
+                btn.innerHTML = "📚 كود ملازم (ML-)";
+                btn.style.cssText = "width:100%;margin-top:8px;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:900;font-size:15px;cursor:pointer;";
+                btn.onclick = window.genMlCode;
+                arBtn.parentElement.parentElement.insertAdjacentElement("afterend", btn);
+
+                const wrap = document.createElement("div");
+                wrap.id = "c12-ml-wrap";
+                wrap.style.cssText = "margin-top:16px;padding-top:12px;border-top:2px dashed #cbd5e1;";
+                wrap.innerHTML = '<div style="font-weight:900;font-size:14px;color:#059669;margin-bottom:6px;">📚 اشتراكات متجر الملازم (<span id="c12-ml-cnt">0</span>)</div><div id="c12-ml-cards"></div>';
+                (btn.closest("div[class]") || btn.parentElement).appendChild(wrap);
+                loadMl();
+              }
+            }, 800);
+          })();
+        </script></head>`);
+      }
       const injectScript = `<script>
         (function(){
           function addC12(){
@@ -225,7 +222,7 @@ const worker = {
           addC12();
           setInterval(addC12, 1000);
         })();
-      </script>` + adminMalazemScript;
+      </script>`;
 
       if (html.includes("</head>")) {
         html = html.replace("</head>", headAssets + injectScript + "</head>");
