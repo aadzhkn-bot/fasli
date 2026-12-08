@@ -1,244 +1,243 @@
-import handler from "vinext/server/fetch-handler";
-import { runWithConnectorBinding } from "../lib/connector-context";
-import type { ConnectorBinding } from "../lib/connector-contract.mjs";
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>مكتبة الملازم</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root { --primary: #1e3a8a; --dark: #0f172a; --bg: #f4f6f9; --card: #ffffff; }
+    * { box-sizing: border-box; font-family: "Cairo", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--dark); padding-top: 52px; padding-bottom: 85px; }
+    .c12-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9999; height: 52px; background: linear-gradient(90deg, #070b19 0%, #17153b 35%, #2e1065 65%, #070b19 100%); color: #fff; border-bottom: 2px solid #fbbf24; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; align-items: center; overflow: hidden; direction: ltr; }
+    .c12-marquee { display: flex; width: max-content; direction: ltr; animation: c12-scroll 22s linear infinite; align-items: center; }
+    .c12-banner:hover .c12-marquee, .c12-banner:active .c12-marquee { animation-play-state: paused; }
+    @keyframes c12-scroll { 0% { transform: translateX(-50%); } 100% { transform: translateX(0%); } }
+    .c12-item { display: inline-flex; align-items: center; gap: 10px; padding: 0 24px; white-space: nowrap; direction: rtl; }
+    .c12-badge { background: rgba(251,191,36,0.16); border: 1.5px solid #fbbf24; color: #fbbf24; padding: 2px 8px; border-radius: 8px; font-family: monospace; font-size: 13px; font-weight: 900; }
+    .c12-text { font-size: 14px; font-weight: 800; color: #f8fafc; }
+    .c12-brand { font-size: 15px; font-weight: 900; color: #fde047; padding: 0 3px; }
+    .c12-cta-wa { background: #059669; color: #fff !important; text-decoration: none; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 50px; }
+    .c12-cta-tel { background: #d97706; color: #fff !important; text-decoration: none; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 50px; direction: ltr; }
+    header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 20px 16px; text-align: center; box-shadow: 0 4px 15px rgba(15,23,42,0.15); user-select: none; }
+    header h1 { margin: 0; font-size: 1.45rem; font-weight: 900; }
+    header p { margin: 4px 0 0; color: #bfdbfe; font-size: 0.95rem; font-weight: 700; }
+    .container { max-width: 950px; margin: 20px auto; padding: 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+    .card img { width: 100%; height: 210px; object-fit: cover; background: #e2e8f0; }
+    .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .card-title { font-weight: 800; font-size: 1rem; margin-bottom: 4px; color: #0f172a; }
+    .card-price { color: #1e3a8a; font-weight: 900; font-size: 1.05rem; margin-bottom: 10px; }
+    button { background: #1e3a8a; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 800; font-size: 0.92rem; width: 100%; }
+    button:active { opacity: 0.85; }
+    .btn-danger { background: #dc2626; } .btn-success { background: #059669; } .btn-secondary { background: #64748b; }
+    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px; box-shadow: 0 -4px 15px rgba(0,0,0,0.1); border-top: 2px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; z-index: 50; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100; overflow-y: auto; padding: 16px; }
+    .modal-content { background: #fff; max-width: 540px; margin: 15px auto; border-radius: 18px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    input { width: 100%; padding: 11px; margin: 6px 0 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem; font-weight: 600; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .tabs button { background: #e2e8f0; color: #1e293b; flex: 1; padding: 8px; font-size: 0.88rem; }
+    .tabs button.active { background: #1e3a8a; color: #fff; }
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; gap: 8px; }
+    .order-card { background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<div class="c12-banner">
+  <div class="c12-marquee" id="c12Marquee"></div>
+</div>
 
-const ADMIN_SECRET = "112233";
-const OWNER_SECRET = "998877";
+<header id="siteHeader">
+  <h1 id="siteName">جاري التحميل...</h1>
+  <p id="teacherName"></p>
+</header>
 
-function h(str: string) {
-  return str.replace(/\[/g, "\x3c").replace(/\]/g, "\x3e");
-}
+<div class="container">
+  <div id="booksGrid" class="grid"></div>
+</div>
 
-const LOCAL_NUM = "0770" + "785" + "3914";
-const INTL_NUM = "964" + "770" + "785" + "3914";
-const WA_AD_MSG = encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، تواصلت معك بخصوص تصميم وتطوير المواقع والتطبيقات");
-const WA_AD_LINK = "whatsapp://send?phone=" + INTL_NUM + "&text=" + WA_AD_MSG;
+<div class="cart-bar" id="cartBar" style="display:none;">
+  <div>
+    <strong>السلة: <span id="cartCount">0</span> ملازم</strong><br>
+    <small style="color:#1e3a8a; font-weight:800;">المجموع: <span id="cartTotal">0</span> د.ع</small>
+  </div>
+  <button style="width:auto;" onclick="openCart()">إتمام الطلب 🛒</button>
+</div>
+<div class="modal" id="cartModal">
+  <div class="modal-content">
+    <h3>سلة المشتريات</h3>
+    <div id="cartItems"></div>
+    <p><strong>المجموع الكلي: <span id="modalTotal">0</span> د.ع</strong></p>
+    <hr>
+    <h4>معلومات الطالب للتوصيل</h4>
+    <input type="text" id="stName" placeholder="اسم الطالب الثلاثي" required>
+    <input type="tel" id="stPhone" placeholder="رقم الهاتف (واتساب)" required>
+    <input type="text" id="stAddress" placeholder="المحافظة والمنطقة وأقرب نقطة دالة" required>
+    <button class="btn-success" id="submitOrderBtn" onclick="submitOrder()">إرسال الطلب الآن ✅</button>
+    <button class="btn-secondary" style="margin-top:8px;" onclick="closeModal('cartModal')">إغلاق</button>
+  </div>
+</div>
 
-const SW_REGISTER_SCRIPT = '[script]if("serviceWorker" in navigator){navigator.serviceWorker.register("/panel-sw.js");}[/script]';
-const ADMIN_PWA_TAG = '[link rel="manifest" href="/admin-manifest.json"][meta name="theme-color" content="#2563eb"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
-const OWNER_PWA_TAG = '[link rel="manifest" href="/owner-manifest.json"][meta name="theme-color" content="#0f172a"][meta name="apple-mobile-web-app-capable" content="yes"]' + SW_REGISTER_SCRIPT;
-const CODE12_HEAD_ASSETS =
-  '[link href="https://googleapis.com" rel="stylesheet"]' +
-  '[style]' +
-  '.c12-banner{position:fixed;top:0;left:0;right:0;z-index:999999;height:52px;background:linear-gradient(90deg,#070b19 0%,#17153b 35%,#2e1065 65%,#070b19 100%);color:#ffffff;font-family:"Cairo",system-ui,sans-serif;border-bottom:2px solid #fbbf24;box-shadow:0 4px 15px rgba(0,0,0,0.2);display:flex;align-items:center;overflow:hidden;direction:ltr;}' +
-  '.c12-marquee{display:flex;width:max-content;direction:ltr;animation:c12-scroll 22s linear infinite;align-items:center;}' +
-  '@keyframes c12-scroll{0%{transform:translateX(-50%);}100%{transform:translateX(0%);}}' +
-  '.c12-item{display:inline-flex;align-items:center;gap:10px;padding:0 24px;white-space:nowrap;direction:rtl;}' +
-  '.c12-badge{background:rgba(251,191,36,0.16);border:1.5px solid #fbbf24;color:#fbbf24;padding:2px 8px;border-radius:8px;font-family:monospace;font-size:13px;font-weight:900;}' +
-  '.c12-text{font-size:14px;font-weight:800;color:#f8fafc;}' +
-  '.c12-brand{font-size:15px;font-weight:900;color:#fde047;padding:0 3px;}' +
-  '.c12-cta-wa{background:#059669;color:#fff !important;text-decoration:none;font-size:12px;font-weight:800;padding:4px 12px;border-radius:50px;}' +
-  '.c12-cta-tel{background:#d97706;color:#fff !important;text-decoration:none;font-size:12px;font-weight:800;padding:4px 12px;border-radius:50px;direction:ltr;}' +
-  'body{padding-top:56px !important;}' +
-  '[/style]';
+<div class="modal" id="teacherAuthModal">
+  <div class="modal-content">
+    <h3 style="text-align:center; color:#1e3a8a;">🔑 تفعيل المتجر ودخول الأستاذ</h3>
+    <p style="text-align:center; font-size:0.88rem; color:#475569;">أدخل اسمك الثلاثي وكود التفعيل الصادر من شركة Code 12</p>
+    <input type="text" id="tFullNameInput" placeholder="الاسم الثلاثي للأستاذ">
+    <input type="text" id="tCodeInput" placeholder="أدخل كود التفعيل (ML-XXXXXX)" style="direction:ltr; text-align:center;">
+    <button onclick="loginTeacher()">تفعيل المتجر والدخول ✅</button>
+    <button class="btn-success" style="margin-top:10px;" onclick="requestCodeWa()">💬 طلب كود تفعيل عبر واتساب</button>
+    <button class="btn-secondary" style="margin-top:8px;" onclick="closeModal('teacherAuthModal')">إلغاء</button>
+  </div>
+</div>
+<div class="modal" id="teacherPanelModal">
+  <div class="modal-content" style="max-width:680px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0;">📚 إدارة متجر الأستاذ</h3>
+      <button class="btn-secondary" style="width:auto; padding:6px 14px;" onclick="closeModal('teacherPanelModal')">خروج</button>
+    </div>
+    <div class="tabs">
+      <button class="active" onclick="switchTab('tBooksTab', this)">الملازم</button>
+      <button onclick="switchTab('tOrdersTab', this)">الطلبات (<span id="tOrdersCount">0</span>)</button>
+      <button onclick="switchTab('tSettingsTab', this)">الإعدادات</button>
+    </div>
 
-const CODE12_SINGLE_ITEM = '[div class="c12-item"][span class="c12-badge"]&lt;/&gt;[/span][span class="c12-text"]تصميم وتطوير [span class="c12-brand"]شركة code 12[/span] | [span class="c12-brand"]مهندس علوش[/span][/span][a href="' + WA_AD_LINK + '" class="c12-cta-wa"]💬 واتساب[/a][a href="tel:' + LOCAL_NUM + '" class="c12-cta-tel"]📞 ' + LOCAL_NUM + '[/a][/div]';
-const CODE12_TOP_BAR = '[div class="c12-banner"][div class="c12-marquee"]' + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + CODE12_SINGLE_ITEM + '[/div][/div]';
+    <div id="tBooksTab">
+      <h4>إضافة ملزمة جديدة</h4>
+      <input type="text" id="tNewTitle" placeholder="اسم الملزمة">
+      <input type="number" id="tNewPrice" placeholder="السعر بالدينار">
+      <label>صورة غلاف الملزمة:</label>
+      <input type="file" id="tNewImage" accept="image/*">
+      <button class="btn-success" id="tAddBtn" onclick="teacherAddBook()">رفع ونشر الملزمة ➕</button><hr>
+      <h4>الملازم المنشورة</h4>
+      <div id="teacherBooksList"></div>
+    </div>
 
-function getCookie(request: Request, name: string): string | null {
-  const cookieHeader = request.headers.get("Cookie");
-  if (!cookieHeader) return null;
-  for (const c of cookieHeader.split(";")) {
-    const trimmed = c.trim();
-    if (trimmed.startsWith(name + "=")) return decodeURIComponent(trimmed.substring(name.length + 1));
+    <div id="tOrdersTab" style="display:none;"><div id="teacherOrdersList"></div></div>
+
+    <div id="tSettingsTab" style="display:none;">
+      <label>اسم المكتبة / الموقع:</label>
+      <input type="text" id="setSiteName">
+      <label>اسم الأستاذ:</label>
+      <input type="text" id="setTeacherName">
+      <label>رقم الواتساب (مع 964 بدون +):</label>
+      <input type="text" id="setWhatsapp" placeholder="9647700000000">
+      <button class="btn-success" onclick="saveSettings()">حفظ الإعدادات 💾</button>
+    </div>
+  </div>
+</div>
+<script>
+  const C12_LOCAL = "07707853914", C12_INTL = "9647707853914";
+  const C12_WA = "whatsapp://send?phone=" + C12_INTL + "&text=" + encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، تواصلت معك بخصوص تصميم وتطوير المواقع والتطبيقات");
+  const C12_ITEM = '<div class="c12-item"><span class="c12-badge">&lt;/&gt;</span><span class="c12-text">تصميم وتطوير <span class="c12-brand">شركة code 12</span> | <span class="c12-brand">مهندس علوش</span></span><a href="' + C12_WA + '" class="c12-cta-wa">💬 واتساب</a><a href="tel:' + C12_LOCAL + '" class="c12-cta-tel">📞 ' + C12_LOCAL + '</a></div>';
+  document.getElementById("c12Marquee").innerHTML = C12_ITEM + C12_ITEM + C12_ITEM + C12_ITEM;
+
+  let books = [], cart = [], settings = {}, currentTeacherCode = "", clicks = 0;
+
+  async function init() {
+    const res = await fetch("/api?action=init");
+    const data = await res.json();
+    books = data.books || [];
+    settings = data.settings || { site_name: "مكتبة الملازم", teacher_name: "الأستاذ", whatsapp: "" };
+    document.getElementById("siteName").innerText = settings.site_name;
+    document.getElementById("teacherName").innerText = settings.teacher_name;
+    document.title = settings.site_name;
+    renderBooks();
   }
-  return null;
-}
-const worker = {
-  async fetch(request: Request, env: Cloudflare.Env & { DB: D1Database }, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
-    const url = new URL(request.url);
 
-    if (url.pathname === "/panel-sw.js") {
-      return new Response("self.addEventListener('fetch', function(e) {});", { headers: { "Content-Type": "application/javascript; charset=utf-8" } });
-    }
+  document.getElementById("siteHeader").addEventListener("click", () => {
+    if (++clicks >= 5) { clicks = 0; document.getElementById("teacherAuthModal").style.display = "block"; }
+  });
 
-    if (url.pathname === "/archive-manifest.json") {
-      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#1e3a8a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">🗂️</text></svg>');
-      return new Response(JSON.stringify({ id: "/smart-archive-code12", name: "نظام الأرشفة الإلكترونية", short_name: "الأرشفة", start_url: "/archive", scope: "/archive", display: "standalone", background_color: "#f4f6f9", theme_color: "#1e3a8a", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
-    }
+  function requestCodeWa() {
+    const tName = document.getElementById("tFullNameInput").value.trim() || "أستاذ جديد";
+    window.location.href = "whatsapp://send?phone=" + C12_INTL + "&text=" + encodeURIComponent("السلام عليكم مهندس علوش (شركة code 12)، أنا الأستاذ: " + tName + "، أرغب بالحصول على كود تفعيل لمتجر الملازم.");
+  }
+  function renderBooks() {
+    const grid = document.getElementById("booksGrid");
+    grid.innerHTML = books.length ? books.map(b => `
+      <div class="card">
+        <img src="${b.image}" alt="${b.title}">
+        <div class="card-body">
+          <div>
+            <div class="card-title">${b.title}</div>
+            <div class="card-price">${Number(b.price).toLocaleString()} د.ع</div>
+          </div>
+          <button onclick="addToCart(${b.id})">إضافة للسلة +</button>
+        </div>
+      </div>
+    `).join("") : "<p style='grid-column:1/-1;text-align:center;'>لا توجد ملازم مضافة حالياً.</p>";
+  }
 
-    if (url.pathname === "/admin-manifest.json") {
-      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e40af"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#ffffff">⚙️</text></svg>');
-      return new Response(JSON.stringify({ id: "/admin-app-code12", name: "إدارة فصلي والأرشفة", short_name: "الإدارة", start_url: "/admin", scope: "/admin", display: "standalone", background_color: "#f1f5f9", theme_color: "#2563eb", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
-    }
+  function addToCart(id) { const b = books.find(x => x.id === id); if (b) { cart.push(b); updateCartBar(); } }
+  function removeFromCart(i) { cart.splice(i, 1); updateCartBar(); openCart(); }
+  function updateCartBar() {
+    const bar = document.getElementById("cartBar");
+    bar.style.display = cart.length ? "flex" : "none";
+    document.getElementById("cartCount").innerText = cart.length;
+    document.getElementById("cartTotal").innerText = cart.reduce((s, x) => s + Number(x.price), 0).toLocaleString();
+  }
+  function openCart() {
+    if (!cart.length) return closeModal("cartModal");
+    document.getElementById("cartItems").innerHTML = cart.map((x, i) => `
+      <div class="item-row">
+        <span>${x.title} (${Number(x.price).toLocaleString()} د.ع)</span>
+        <button class="btn-danger" style="width:auto;padding:4px 10px;" onclick="removeFromCart(${i})">حذف</button>
+      </div>
+    `).join("");
+    document.getElementById("modalTotal").innerText = cart.reduce((s, x) => s + Number(x.price), 0).toLocaleString();
+    document.getElementById("cartModal").style.display = "block";
+  }
 
-    if (url.pathname === "/owner-manifest.json") {
-      const iconSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="240" fill="#fbbf24">👑</text></svg>');
-      return new Response(JSON.stringify({ id: "/owner-app-code12", name: "المالك الأعلى", short_name: "المالك", start_url: "/owner", scope: "/owner", display: "standalone", background_color: "#0f172a", theme_color: "#0f172a", icons: [{ src: "data:image/svg+xml," + iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any" }] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
-    }
-    if (url.pathname === "/archive-style.css") {
-      const css = `
-        :root { color-scheme: light only !important; }
-        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        body { font-family: "Cairo", system-ui, -apple-system, sans-serif; background-color: #f4f6f9 !important; color: #1e293b !important; line-height: 1.5; padding-bottom: 2rem; }
-        nav.main-arch-nav { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 1.1rem 1.25rem; box-shadow: 0 4px 15px rgba(15, 23, 42, 0.15); position: sticky; top: 52px; z-index: 100; }
-        nav.main-arch-nav > div { max-width: 1050px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-        nav.main-arch-nav > div > div { display: flex; align-items: center; gap: 10px; }
-        nav.main-arch-nav svg { width: 28px; height: 28px; color: #60a5fa; flex-shrink: 0; }
-        nav.main-arch-nav h1 { font-size: 1.15rem; font-weight: 800; color: #ffffff; }
-        nav.main-arch-nav span, nav.main-arch-nav a { background-color: rgba(96, 165, 250, 0.25); border: 1px solid rgba(96, 165, 250, 0.4); color: #bfdbfe; padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-decoration: none; }
-        main { max-width: 1050px; margin: 1.25rem auto; padding: 0 1rem; display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
-        @media (min-width: 900px) { main { grid-template-columns: 380px 1fr; align-items: start; } }
-        main > section:first-child, section.lg\\:col-span-2 > div { background-color: #ffffff !important; padding: 1.35rem; border-radius: 18px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04); border: 1px solid #e2e8f0; }
-        h2 { font-size: 1.1rem; color: #0f172a; font-weight: 800; margin-bottom: 1.1rem; padding-bottom: 0.65rem; border-bottom: 2px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
-        form > div { margin-bottom: 1rem; }
-        .grid-cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-        label { display: block; font-size: 0.82rem; font-weight: 700; color: #475569; margin-bottom: 0.4rem; }
-        input[type="text"], input[type="date"], select { width: 100%; height: 46px; padding: 0 0.85rem; border: 1.5px solid #cbd5e1; border-radius: 12px; font-family: inherit; font-size: 0.92rem; color: #0f172a; background-color: #f8fafc; }
-        input:focus, select:focus { outline: none; border-color: #2563eb; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
-        input[type="file"] { width: 100%; padding: 0.75rem; background-color: #eff6ff; border: 1.5px dashed #3b82f6; border-radius: 12px; font-size: 0.85rem; color: #1e40af; cursor: pointer; }
-        input[type="file"]::file-selector-button { background-color: #2563eb; color: white; border: none; padding: 0.45rem 0.9rem; border-radius: 8px; font-weight: 700; font-size: 0.8rem; margin-left: 10px; cursor: pointer; }
-        form p { font-size: 0.74rem; color: #64748b; margin-top: 0.35rem; }
-        button[type="submit"], #searchBtn { width: 100%; height: 48px; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff; font-family: inherit; font-size: 1rem; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 15px rgba(37, 99, 235, 0.25); }
-      `;
-      return new Response(css, { headers: { "Content-Type": "text/css; charset=utf-8" } });
-    }
-    let binding = ctx.props?.CONNECTORS;
-    if (import.meta.env.DEV && !binding && env.CONNECTORS) {
-      const preview = env.CONNECTORS;
-      const expiresAt = Date.now() + 60_000;
-      binding = {
-        async getContext() {
-          if (Date.now() >= expiresAt) return { status: "request_context_expired" };
-          return preview.getContext?.() ?? { status: "binding_unavailable" };
-        },
-        async invoke(connectorId, actionName, args) {
-          if (Date.now() >= expiresAt) {
-            return { status: "request_context_expired", message: "This request has expired. Please try again." };
-          }
-          return preview.invoke(connectorId, actionName, args);
-        },
-      };
-    }
+  function submitOrder() {
+    const student_name = document.getElementById("stName").value.trim(), phone = document.getElementById("stPhone").value.trim(), address = document.getElementById("stAddress").value.trim();
+    if (!student_name || !phone || !address) return alert("يرجى ملء جميع الحقول");
+    const total = cart.reduce((s, x) => s + Number(x.price), 0), itemsList = cart.map(c => c.title + " (" + c.price + " د.ع)");
+    fetch("/api?action=create_order", { method: "POST", keepalive: true, body: JSON.stringify({ student_name, phone, address, items: itemsList, total }) }).catch(() => {});
+    const cleanPhone = String(settings.whatsapp || "").replace(/\D/g, "");
+    const waAppUrl = "whatsapp://send?phone=" + cleanPhone + "&text=" + encodeURIComponent("مرحباً " + settings.teacher_name + "، أرغب بطلب:\n" + itemsList.join("\n") + "\nالمجموع: " + total.toLocaleString() + " د.ع\nالاسم: " + student_name + "\nالهاتف: " + phone + "\nالعنوان: " + address);
+    cart = []; updateCartBar();
+    document.querySelector("#cartModal .modal-content").innerHTML = `<div style="text-align:center;padding:10px 0;"><div style="font-size:3rem;">✅</div><h3 style="color:#059669;">تم إرسال طلبك بنجاح!</h3>${cleanPhone ? `<a href="${waAppUrl}" style="display:block;background:#059669;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold;margin:12px 0;">إرسال تفاصيل الطلب على واتساب الأستاذ 💬</a>` : ""}<button class="btn-secondary" onclick="location.reload()">العودة للمتجر</button></div>`;
+  }
+  async function loginTeacher() {
+    const teacher_name = document.getElementById("tFullNameInput").value.trim(), code = document.getElementById("tCodeInput").value.trim().toUpperCase();
+    if (!teacher_name || !code) return alert("يرجى إدخال الاسم الثلاثي وكود التفعيل");
+    const res = await fetch("/api?action=teacher_login", { method: "POST", body: JSON.stringify({ teacher_name, code }) });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || "خطأ في التفعيل");
+    currentTeacherCode = code; closeModal("teacherAuthModal"); document.getElementById("teacherPanelModal").style.display = "block"; renderTeacherPanel(data);
+  }
 
-    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+  function renderTeacherPanel(data) {
+    if (data.settings) { document.getElementById("setSiteName").value = data.settings.site_name || ""; document.getElementById("setTeacherName").value = data.settings.teacher_name || ""; document.getElementById("setWhatsapp").value = data.settings.whatsapp || ""; }
+    document.getElementById("teacherBooksList").innerHTML = books.map(b => `
+      <div class="item-row">
+        <img src="${b.image}" style="width:45px;height:45px;object-fit:cover;border-radius:8px;">
+        <div style="flex:1;"><strong>${b.title}</strong><br><small>${Number(b.price).toLocaleString()} د.ع</small></div>
+        <button style="width:auto;padding:6px 10px;" onclick="editBook(${b.id}, '${b.title}', ${b.price})">تعديل</button>
+        <button class="btn-danger" style="width:auto;padding:6px 10px;" onclick="teacherDeleteBook(${b.id})">حذف</button>
+      </div>
+    `).join("");
+    const orders = data.orders || []; document.getElementById("tOrdersCount").innerText = orders.length;
+    document.getElementById("teacherOrdersList").innerHTML = !orders.length ? "<p>لا توجد طلبات.</p>" : orders.map(o => {
+      const items = JSON.parse(o.items || "[]"); let p = String(o.phone || "").replace(/\D/g, ""); p = p.startsWith("0") ? "964" + p.slice(1) : (p.startsWith("964") ? p : "964" + p);
+      return `<div class="order-card"><strong>الطالب: ${o.student_name}</strong> | ${o.phone}<br><small>${o.address}</small><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul><strong>المجموع: ${Number(o.total).toLocaleString()} د.ع</strong><a href="whatsapp://send?phone=${p}&text=${encodeURIComponent("مرحباً " + o.student_name + "، تفضل هذه الملازم (PDF):\n" + items.join("\n"))}" style="display:block;text-align:center;background:#059669;color:#fff;padding:9px;border-radius:10px;text-decoration:none;font-weight:bold;margin-top:10px;">مراسلة الطالب وإرسال PDF عبر واتساب 💬</a><button class="btn-danger" style="margin-top:8px;padding:7px;" onclick="deleteOrder(${o.id})">حذف الطلب</button></div>`;
+    }).join("");
+  }
 
-    const contentType = response.headers.get("content-type") || "";
-    if (contentType.includes("text/html")) {
-      let html = await response.text();
-      const headAssets = h(CODE12_HEAD_ASSETS);
-      const topBar = h(CODE12_TOP_BAR).replace(/"/g, '\\"');
-      if (url.pathname.startsWith("/admin")) {
-        html = html.replace("</head>", `<script>
-          (function(){
-            const ML_API = ["https:", "", "malazem-store-f4m.pages.dev", "api"].join("/");
-            const ML_PASS = "${ADMIN_SECRET}";
-            let mlList = [];
-
-            async function loadMl() {
-              try {
-                const r = await fetch(ML_API + "?action=list_licenses&pass=" + ML_PASS);
-                const d = await r.json();
-                mlList = d.licenses || [];
-                renderMl();
-              } catch(e) {}
-            }
-
-            function getExp() {
-              const sel = document.querySelector("select");
-              const txt = sel ? sel.options[sel.selectedIndex].text : "";
-              let days = 30;
-              if (txt.includes("يوم") && !txt.includes("30")) days = parseInt(txt) || 30;
-              else if (txt.includes("سنة") || txt.includes("سنوي")) days = 365;
-              else if (txt.includes("3") || txt.includes("فصل")) days = 90;
-              const dt = new Date();
-              dt.setDate(dt.getDate() + days);
-              return dt.toISOString().split("T")[0];
-            }
-            window.genMlCode = async function() {
-              const code = "ML-" + Math.floor(100000 + Math.random() * 900000);
-              await fetch(ML_API + "?action=generate_code", {
-                method: "POST",
-                body: JSON.stringify({ pass: ML_PASS, code: code, expires_at: getExp() })
-              });
-              loadMl();
-            };
-
-            window.mlAct = async function(act, id, val) {
-              if (act === "delete" && !confirm("حذف كود الملازم؟")) return;
-              const p = { pass: ML_PASS, id: id };
-              if (act === "toggle") p.is_active = val;
-              if (act === "renew") p.expires_at = getExp();
-              await fetch(ML_API + "?action=" + act + "_code", { method: "POST", body: JSON.stringify(p) });
-              loadMl();
-            };
-            function renderMl() {
-              const box = document.getElementById("c12-ml-cards");
-              if (!box) return;
-              const cnt = document.getElementById("c12-ml-cnt");
-              if (cnt) cnt.innerText = mlList.length;
-              box.innerHTML = mlList.map(l => \`
-                <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:16px;padding:12px;margin-top:10px;">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <strong style="font-size:14px;">\${l.teacher_name ? "👤 " + l.teacher_name : "⏳ بانتظار التفعيل..."}</strong>
-                    <span style="background:#059669;color:#fff;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:800;">📚 ملازم</span>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
-                    <button onclick="navigator.clipboard.writeText('\${l.code}');alert('تم نسخ: \${l.code}')" style="background:#f8fafc;border:1px solid #cbd5e1;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;">📋 نسخ</button>
-                    <strong style="font-family:monospace;font-size:16px;color:#059669;direction:ltr;">\${l.code}</strong>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div style="display:flex;gap:6px;">
-                      <button onclick="mlAct('delete',\${l.id})" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 9px;">🗑️</button>
-                      <button onclick="mlAct('toggle',\${l.id},\${l.is_active==1?0:1})" style="background:\${l.is_active==1?'#d97706':'#16a34a'};color:#fff;border:none;border-radius:8px;padding:5px 9px;">\${l.is_active==1?'⛔':'▶️'}</button>
-                      <button onclick="mlAct('renew',\${l.id})" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 9px;">🔄</button>
-                    </div>
-                    <span style="font-size:12px;font-weight:800;color:\${l.is_active==1?'#16a34a':'#dc2626'};">\${l.is_active==1?'مفعّل 🟢':'موقوف 🔴'} | 📅 \${l.expires_at || 'مفتوح'}</span>
-                  </div>
-                </div>
-              \`).join("");
-            }
-            setInterval(() => {
-              const arBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("-AR"));
-              if (arBtn && !document.getElementById("c12-ml-gen-btn")) {
-                const btn = document.createElement("button");
-                btn.id = "c12-ml-gen-btn";
-                btn.type = "button";
-                btn.innerHTML = "📚 كود ملازم (ML-)";
-                btn.style.cssText = "width:100%;margin-top:8px;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:900;font-size:15px;cursor:pointer;";
-                btn.onclick = window.genMlCode;
-                arBtn.parentElement.parentElement.insertAdjacentElement("afterend", btn);
-
-                const wrap = document.createElement("div");
-                wrap.id = "c12-ml-wrap";
-                wrap.style.cssText = "margin-top:16px;padding-top:12px;border-top:2px dashed #cbd5e1;";
-                wrap.innerHTML = '<div style="font-weight:900;font-size:14px;color:#059669;margin-bottom:6px;">📚 اشتراكات متجر الملازم (<span id="c12-ml-cnt">0</span>)</div><div id="c12-ml-cards"></div>';
-                (btn.closest("div[class]") || btn.parentElement).appendChild(wrap);
-                loadMl();
-              }
-            }, 800);
-          })();
-        </script></head>`);
-      }
-      const injectScript = `<script>
-        (function(){
-          function addC12(){
-            if(!document.querySelector('.c12-banner')){
-              var div = document.createElement('div');
-              div.innerHTML = "${topBar}";
-              document.documentElement.appendChild(div.firstChild);
-            }
-          }
-          addC12();
-          setInterval(addC12, 1000);
-        })();
-      </script>`;
-
-      if (html.includes("</head>")) {
-        html = html.replace("</head>", headAssets + injectScript + "</head>");
-      }
-
-      const newHeaders = new Headers(response.headers);
-      newHeaders.delete("content-length");
-      return new Response(html, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: newHeaders,
-      });
-    }
-
-    return response;
-  },
-};
-
-export default worker;
+  function compressImage(file) {
+    return new Promise(r => { const rd = new FileReader(); rd.onload = e => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), s = 500 / img.width; c.width = 500; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); r(c.toDataURL("image/jpeg", 0.75)); }; img.src = e.target.result; }; rd.readAsDataURL(file); });
+  }
+  async function refreshT() { await init(); const r = await fetch("/api?action=teacher_login", { method: "POST", body: JSON.stringify({ teacher_name: "تحديث", code: currentTeacherCode }) }); if (r.ok) renderTeacherPanel(await r.json()); }
+  async function teacherAddBook() { const title = document.getElementById("tNewTitle").value.trim(), price = document.getElementById("tNewPrice").value, f = document.getElementById("tNewImage").files[0]; if (!title || !price || !f) return alert("املأ جميع الحقول"); const btn = document.getElementById("tAddBtn"); btn.disabled = true; const image = await compressImage(f); await fetch("/api?action=add_book", { method: "POST", body: JSON.stringify({ teacher_code: currentTeacherCode, title, price: Number(price), image }) }); btn.disabled = false; document.getElementById("tNewTitle").value = ""; document.getElementById("tNewPrice").value = ""; document.getElementById("tNewImage").value = ""; refreshT(); }
+  async function editBook(id, oldTitle, oldPrice) { const title = prompt("اسم الملزمة الجديد:", oldTitle); if (!title) return; const price = prompt("السعر الجديد:", oldPrice); if (!price) return; await fetch("/api?action=update_book", { method: "POST", body: JSON.stringify({ teacher_code: currentTeacherCode, id, title, price: Number(price) }) }); refreshT(); }
+  async function teacherDeleteBook(id) { if (confirm("حذف الملزمة؟")) { await fetch("/api?action=delete_book", { method: "POST", body: JSON.stringify({ teacher_code: currentTeacherCode, id }) }); refreshT(); } }
+  async function deleteOrder(id) { if (confirm("حذف الطلب؟")) { await fetch("/api?action=delete_order", { method: "POST", body: JSON.stringify({ teacher_code: currentTeacherCode, id }) }); refreshT(); } }
+  async function saveSettings() { await fetch("/api?action=update_settings", { method: "POST", body: JSON.stringify({ teacher_code: currentTeacherCode, site_name: document.getElementById("setSiteName").value, teacher_name: document.getElementById("setTeacherName").value, whatsapp: document.getElementById("setWhatsapp").value }) }); alert("تم الحفظ!"); init(); }
+  function switchTab(id, btn) { ["tBooksTab", "tOrdersTab", "tSettingsTab"].forEach(x => document.getElementById(x).style.display = "none"); document.getElementById(id).style.display = "block"; document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+  function closeModal(id) { document.getElementById(id).style.display = "none"; }
+  init();
+</script>
+</body>
+</html>
